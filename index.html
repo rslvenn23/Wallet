@@ -384,10 +384,11 @@
 
         <div class="space-y-2">
           <select id="select-gemini-model" class="w-full bg-bg border border-borderc rounded-xl px-3 py-2.5 text-xs text-slate-200 outline-none focus:border-emerald-500">
-            <option value="gemini-2.5-flash">gemini-2.5-flash (Tavsiya)</option>
-            <option value="gemini-3.0-flash">gemini-3.0-flash (Yangi)</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Tezkor)</option>
-            <option value="auto">✨ Avto (ishlaydigan modelni o'zi topadi)</option>
+            <option value="auto">✨ Avto (ishlaydigan eng yangi modelni o'zi topadi)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Tavsiya)</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash (Kuchli)</option>
+            <option value="gemini-3.0-flash">gemini-3.0-flash</option>
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
           </select>
           <div class="grid grid-cols-2 gap-2">
             <button onclick="saveGeminiKey()" class="py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs active:scale-95">💾 Saqlash</button>
@@ -2394,26 +2395,52 @@ JSON sxemasi:
 {"transcript":"...","items":[{"type":"expense|income|transfer|debt_lent|debt_borrowed","amount":number,"wallet_id":"string|null","to_wallet_id":"string|null","category_id":"string|null","service":"string","location":"string","person":"string|null","description":"qisqa izoh","needs_wallet_confirmation":boolean}],"error":null}`;
     }
 
-    async function discoverWorkingGeminiModel(apiKey) {
-      const candidates = ['gemini-2.5-flash', 'gemini-3.0-flash', 'gemini-2.5-flash-lite'];
+    function parseModelVersion(name) {
+      const m = String(name || '').match(/gemini-(\d+)(?:\.(\d+))?/i);
+      if (!m) return 0;
+      return parseFloat(`${m[1]}.${m[2] || '0'}`);
+    }
+
+    async function fetchAvailableFlashModels(apiKey) {
+      const defaults = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.0-flash', 'gemini-2.5-flash'];
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-        if (res.ok) {
-          const data = await res.json();
-          const flashModels = (data.models || [])
-            .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-            .map(m => (m.name || '').replace(/^models\//, ''))
-            .filter(name => /gemini-(2\.5|3\.|flash)/i.test(name) && !/2\.0|1\.5|1\.0|image|tts|audio-only|embedding/i.test(name));
-          if (flashModels.length) {
-            const preferred = flashModels.find(n => n === 'gemini-2.5-flash')
-              || flashModels.find(n => /gemini-3\..*flash/i.test(n))
-              || flashModels.find(n => /flash/i.test(n))
-              || flashModels[0];
-            return preferred;
-          }
+        if (!res.ok) return defaults;
+        const data = await res.json();
+        const list = (data.models || [])
+          .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+          .map(m => (m.name || '').replace(/^models\//, ''))
+          .filter(name => /^gemini-/i.test(name) && /flash/i.test(name) && !/1\.0|1\.5|2\.0|image|tts|audio-only|embedding|robotics|computer-use|thinking-exp/i.test(name));
+
+        if (!list.length) return defaults;
+        list.sort((a, b) => {
+          const va = parseModelVersion(a), vb = parseModelVersion(b);
+          if (vb !== va) return vb - va;
+          // Prefer stable over preview/exp
+          const pa = /preview|exp|latest/i.test(a) ? 1 : 0;
+          const pb = /preview|exp|latest/i.test(b) ? 1 : 0;
+          if (pa !== pb) return pa - pb;
+          return a.length - b.length;
+        });
+        return [...new Set([...list, ...defaults])];
+      } catch (e) {
+        return defaults;
+      }
+    }
+
+    function syncModelSelectOption(modelName, extraModels = []) {
+      const sel = document.getElementById('select-gemini-model');
+      if (!sel) return;
+      const toEnsure = [...new Set([modelName, ...extraModels])].filter(m => m && m !== 'auto');
+      toEnsure.forEach(m => {
+        if (![...sel.options].some(o => o.value === m)) {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = m + ' (Topildi ✓)';
+          sel.appendChild(opt);
         }
-      } catch (e) {}
-      return candidates[0];
+      });
+      if (modelName) sel.value = modelName;
     }
 
     async function runGeminiRequest(apiKey, model, parts) {
@@ -2440,37 +2467,64 @@ JSON sxemasi:
     async function callGeminiAPI(parts) {
       const apiKey = localStorage.getItem(KEY_GEMINI);
       if (!apiKey) throw new Error('NO_KEY');
-      let model = localStorage.getItem(KEY_GEMINI_MODEL) || 'gemini-2.5-flash';
-      if (model === 'gemini-2.0-flash' || model === 'auto') {
-        model = await discoverWorkingGeminiModel(apiKey);
-        localStorage.setItem(KEY_GEMINI_MODEL, model);
+      let model = localStorage.getItem(KEY_GEMINI_MODEL) || 'auto';
+      const deprecatedOnes = ['gemini-2.0-flash', 'gemini-2.5-flash-lite'];
+
+      const tried = new Set();
+      let lastErr = null;
+
+      // 1. If specific non-deprecated model selected, try it first
+      if (model && model !== 'auto' && !deprecatedOnes.includes(model)) {
+        tried.add(model);
+        try {
+          return await runGeminiRequest(apiKey, model, parts);
+        } catch (err) {
+          lastErr = err;
+          const mLow = (err.message || '').toLowerCase();
+          const isModelErr = err.status === 404 || err.status === 400 || mLow.includes('no longer available') || mLow.includes('not found') || mLow.includes('deprecated') || mLow.includes('not supported');
+          if (!isModelErr) throw err;
+        }
       }
-      try {
-        return await runGeminiRequest(apiKey, model, parts);
-      } catch (err) {
-        const msg = (err.message || '').toLowerCase();
-        if (err.status === 404 || msg.includes('no longer available') || msg.includes('not found') || msg.includes('deprecated')) {
-          const fallbackModel = await discoverWorkingGeminiModel(apiKey);
-          const tryList = [...new Set([fallbackModel, 'gemini-2.5-flash', 'gemini-3.0-flash', 'gemini-2.5-flash-lite'])].filter(m => m !== model);
-          for (const alt of tryList) {
+
+      // 2. Build prioritized candidate list: suggested model from error message first, then newest API models
+      const candidates = [];
+      if (lastErr && lastErr.message) {
+        const sug = lastErr.message.match(/use\s+models\/([a-zA-Z0-9._-]+)/i);
+        if (sug && sug[1]) candidates.push(sug[1]);
+      }
+      const liveModels = await fetchAvailableFlashModels(apiKey);
+      liveModels.forEach(m => { if (!candidates.includes(m)) candidates.push(m); });
+
+      // 3. Try candidates in order until one actually succeeds
+      for (const cand of candidates) {
+        if (tried.has(cand)) continue;
+        tried.add(cand);
+        try {
+          const out = await runGeminiRequest(apiKey, cand, parts);
+          localStorage.setItem(KEY_GEMINI_MODEL, cand);
+          syncModelSelectOption(cand, liveModels.slice(0, 6));
+          return out;
+        } catch (err) {
+          lastErr = err;
+          const sug2 = (err.message || '').match(/use\s+models\/([a-zA-Z0-9._-]+)/i);
+          if (sug2 && sug2[1] && !tried.has(sug2[1])) {
+            tried.add(sug2[1]);
             try {
-              const out = await runGeminiRequest(apiKey, alt, parts);
-              localStorage.setItem(KEY_GEMINI_MODEL, alt);
-              const sel = document.getElementById('select-gemini-model');
-              if (sel) {
-                if (![...sel.options].some(o => o.value === alt)) {
-                  const opt = document.createElement('option');
-                  opt.value = alt; opt.textContent = alt + ' (Avto)';
-                  sel.appendChild(opt);
-                }
-                sel.value = alt;
-              }
-              return out;
-            } catch (e2) {}
+              const out2 = await runGeminiRequest(apiKey, sug2[1], parts);
+              localStorage.setItem(KEY_GEMINI_MODEL, sug2[1]);
+              syncModelSelectOption(sug2[1], liveModels.slice(0, 6));
+              return out2;
+            } catch (err2) {
+              lastErr = err2;
+            }
+          }
+          const mLow = (err.message || '').toLowerCase();
+          if (mLow.includes('api key not valid') || mLow.includes('api_key_invalid') || mLow.includes('location is not supported')) {
+            throw err;
           }
         }
-        throw err;
       }
+      throw lastErr || new Error('Ishlaydigan Gemini modeli topilmadi');
     }
 
     function extractJSON(text) {
@@ -2955,9 +3009,9 @@ JSON sxemasi:
       // Gemini key UI
       const gKey = localStorage.getItem(KEY_GEMINI) || '';
       document.getElementById('input-gemini-key').value = gKey;
-      let savedModel = localStorage.getItem(KEY_GEMINI_MODEL) || 'gemini-2.5-flash';
-      if (savedModel === 'gemini-2.0-flash') {
-        savedModel = 'gemini-2.5-flash';
+      let savedModel = localStorage.getItem(KEY_GEMINI_MODEL) || 'auto';
+      if (savedModel === 'gemini-2.0-flash' || savedModel === 'gemini-2.5-flash-lite') {
+        savedModel = 'auto';
         localStorage.setItem(KEY_GEMINI_MODEL, savedModel);
       }
       const selEl = document.getElementById('select-gemini-model');
@@ -3062,7 +3116,7 @@ JSON sxemasi:
       const msg = document.getElementById('gemini-test-msg');
       msg.classList.remove('hidden');
       msg.className = 'text-xs text-sky-300';
-      msg.textContent = '⏳ Gemini API tekshirilmoqda...';
+      msg.textContent = '⏳ Ishlaydigan eng yangi Gemini modeli qidirilib tekshirilmoqda...';
       try {
         const res = await callGeminiAPI([{ text: 'Faqat "OK" deb javob ber.' }]);
         msg.className = 'text-xs text-emerald-400 font-semibold';
