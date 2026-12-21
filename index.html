@@ -1,0 +1,3322 @@
+<!DOCTYPE html>
+<html lang="uz" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Ovozli Hamyon Pro — Aqlli Shaxsiy Moliya</title>
+
+  <!-- PWA & iOS / Android Mobile App Meta Tags -->
+  <meta name="application-name" content="Ovozli Hamyon" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ovozli Hamyon" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="Ovozli kiritish, AI tahlil, karta va naqd pul balansi, market va taksi xizmatlari daraxtiga ega shaxsiy moliya ilovasi." />
+
+  <!-- Inline SVG App Icon & Dynamic Manifest (Works on GitHub Pages without extra files) -->
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%230ea5e9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='%230b1120'/%3E%3Crect x='28' y='28' width='456' height='456' rx='92' fill='url(%23g)' opacity='0.18'/%3E%3Ccircle cx='256' cy='256' r='140' fill='url(%23g)'/%3E%3Cpath d='M256 172a42 42 0 0 0-42 42v44a42 42 0 0 0 84 0v-44a42 42 0 0 0-42-42zm74 86a14 14 0 0 0-28 0 46 46 0 0 1-92 0 14 14 0 0 0-28 0 74 74 0 0 0 60 72.6V356h-26a14 14 0 0 0 0 28h80a14 14 0 0 0 0-28h-26v-25.4A74 74 0 0 0 330 258z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230b1120'/%3E%3Ccircle cx='256' cy='256' r='145' fill='%2310b981'/%3E%3Cpath d='M256 172a42 42 0 0 0-42 42v44a42 42 0 0 0 84 0v-44a42 42 0 0 0-42-42zm74 86a14 14 0 0 0-28 0 46 46 0 0 1-92 0 14 14 0 0 0-28 0 74 74 0 0 0 60 72.6V356h-26a14 14 0 0 0 0 28h80a14 14 0 0 0 0-28h-26v-25.4A74 74 0 0 0 330 258z' fill='%23ffffff'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS & Chart.js -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Firebase Compat SDK (Firestore Cloud Sync) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#0b1120',
+            card: '#131c31',
+            card2: '#1a2540',
+            borderc: '#23314f',
+            accent: '#10b981',
+            accent2: '#38bdf8'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
+      overscroll-behavior-y: none;
+      margin: 0;
+      padding: 0;
+    }
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+      position: relative;
+    }
+    .bottom-nav {
+      max-width: 480px;
+      padding-bottom: max(10px, env(safe-area-inset-bottom, 10px));
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass {
+      background: rgba(19, 28, 49, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.7; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .mic-pulse::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: #ef4444;
+      animation: pulseRing 1.3s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      z-index: -1;
+    }
+    .wave-bar {
+      width: 4px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #34d399, #38bdf8);
+      transition: height 0.08s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(28px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-sheet { animation: slideUp 0.22s ease-out; }
+    input, select, textarea { font-size: 16px !important; }
+  </style>
+</head>
+<body class="bg-bg text-slate-100 antialiased selection:bg-emerald-500/30">
+
+  <!-- ==================== PIN LOCK OVERLAY ==================== -->
+  <div id="pin-overlay" class="fixed inset-0 z-[100] bg-bg flex flex-col items-center justify-center p-6 hidden">
+    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center text-3xl shadow-lg shadow-emerald-500/25 mb-4">🔒</div>
+    <h2 class="text-xl font-bold mb-1">Ovozli Hamyon Pro</h2>
+    <p id="pin-subtitle" class="text-sm text-slate-400 mb-6">Kirish uchun 4 xonali PIN-kodni kiriting</p>
+    <div id="pin-dots" class="flex gap-4 mb-8">
+      <div class="w-4 h-4 rounded-full border-2 border-slate-500 transition-all"></div>
+      <div class="w-4 h-4 rounded-full border-2 border-slate-500 transition-all"></div>
+      <div class="w-4 h-4 rounded-full border-2 border-slate-500 transition-all"></div>
+      <div class="w-4 h-4 rounded-full border-2 border-slate-500 transition-all"></div>
+    </div>
+    <div class="grid grid-cols-3 gap-4 w-full max-w-[260px]">
+      <button onclick="pinInput('1')" class="h-16 rounded-2xl bg-card border border-borderc text-2xl font-semibold active:scale-95 transition">1</button>
+      <button onclick="pinInput('2')" class="h-16 rounded-2xl bg-card border border-borderc text-2xl font-semibold active:scale-95 transition">2</button>
+      <button onclick="pinInput('3')" class="h-16 rounded-2xl bg-card border border-borderc text-2xl font-semibold active:scale-95 transition">3</button>
+      <button onclick="pinInput('4')" class="h-16 rounded-2xl bg-card border border-borderc text-2xl font-semibold active:scale-95 transition">4</button>
+      <button onclick="pinInput('5')" class="h-16 rounded-2xl bg-card border border-borderc text-2xl font-semibold active:scale-95 transition">5</button>
+      <button onclick="pinInput('6')" class="h-16 rounded-2xl bg-card border border-borderc text-2xl font-semibold active:scale-95 transition">6</button>
+      <button onclick="pinInput('7')" class="h-16 rounded-2xl bg-card border border-borderc text-2xl font-semibold active:scale-95 transition">7</button>
+      <button onclick="pinInput('8')" class="h-16 rounded-2xl bg-card border border-borderc text-2xl font-semibold active:scale-95 transition">8</button>
+      <button onclick="pinInput('9')" class="h-16 rounded-2xl bg-card border border-borderc text-2xl font-semibold active:scale-95 transition">9</button>
+      <button onclick="pinClear()" class="h-16 rounded-2xl bg-card/40 text-sm text-slate-400 font-medium active:scale-95">Tozalash</button>
+      <button onclick="pinInput('0')" class="h-16 rounded-2xl bg-card border border-borderc text-2xl font-semibold active:scale-95 transition">0</button>
+      <button onclick="pinBackspace()" class="h-16 rounded-2xl bg-card/40 text-xl active:scale-95">⌫</button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 glass border-b border-borderc/60 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center text-lg shadow-md shadow-emerald-500/20">🎙️</div>
+        <div>
+          <h1 class="text-[15px] font-bold leading-tight tracking-tight">Ovozli Hamyon <span class="text-emerald-400">Pro</span></h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+            <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-slate-500 inline-block"></span>
+            <span id="cloud-status-text">Lokal rejim</span>
+            <span>•</span>
+            <span id="ai-status-badge" class="text-amber-400">Oflayn AI</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="manualCloudSync()" id="btn-header-sync" title="Bulut bilan sinxronlash" class="w-9 h-9 rounded-xl bg-card border border-borderc flex items-center justify-center text-sm active:scale-95 hidden">☁️</button>
+        <button onclick="togglePrivacy()" id="btn-privacy" title="Balansni yashirish" class="w-9 h-9 rounded-xl bg-card border border-borderc flex items-center justify-center text-base active:scale-95">👁️</button>
+        <button onclick="openTransferModal()" title="Ichki o'tkazma" class="w-9 h-9 rounded-xl bg-card border border-borderc flex items-center justify-center text-base active:scale-95">⇄</button>
+      </div>
+    </header>
+
+    <!-- ==================== TAB 1: ASOSIY ==================== -->
+    <main id="tab-home" class="tab-view px-4 pt-4 space-y-4">
+      <!-- Total Balance Card -->
+      <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 via-teal-700 to-sky-800 p-5 shadow-xl shadow-emerald-950/50">
+        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-2xl"></div>
+        <div class="flex items-start justify-between mb-1">
+          <span class="text-xs font-medium text-emerald-100/80 uppercase tracking-wider">Umumiy balans</span>
+          <span id="home-month-badge" class="text-[11px] bg-black/20 px-2.5 py-0.5 rounded-full text-emerald-100">Dekabr</span>
+        </div>
+        <div id="total-balance" class="text-3xl font-extrabold tracking-tight text-white mb-1">0 so'm</div>
+        <div id="free-balance-line" class="text-xs text-emerald-100/80 mb-4">Kutilayotgan qarzlar: 0 so'm</div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-black/20 rounded-2xl p-2.5 backdrop-blur-sm">
+            <div class="text-[11px] text-emerald-200/80 flex items-center gap-1">↓ Bu oy kirim</div>
+            <div id="month-income" class="text-sm font-bold text-white mt-0.5">0 so'm</div>
+          </div>
+          <div class="bg-black/20 rounded-2xl p-2.5 backdrop-blur-sm">
+            <div class="text-[11px] text-rose-200/90 flex items-center gap-1">↑ Bu oy chiqim</div>
+            <div id="month-expense" class="text-sm font-bold text-white mt-0.5">0 so'm</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Wallets Horizontal Scroll -->
+      <section>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">💳 Hamyonlar va Kartalar</h2>
+          <button onclick="openTransferModal()" class="text-xs text-emerald-400 font-medium">+ O'tkazma</button>
+        </div>
+        <div id="wallets-carousel" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </section>
+
+      <!-- Quick 1-Tap Templates -->
+      <section>
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">⚡ Tezkor kiritish (1 bosish)</h2>
+          <button onclick="openTemplateModal()" class="text-xs text-sky-400 font-medium">+ Shablon</button>
+        </div>
+        <div id="quick-templates" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </section>
+
+      <!-- Active Debts & Split Bill Banner -->
+      <section class="rounded-2xl bg-card border border-borderc p-3.5 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-xs text-slate-400">🤝 Qarzlar & Bo'lishish</div>
+          <div id="home-debts-summary" class="text-sm font-semibold text-slate-100 truncate mt-0.5">Faol qarzlar yo'q</div>
+        </div>
+        <div class="flex gap-1.5 shrink-0">
+          <button onclick="openSplitBillModal()" class="px-3 py-2 rounded-xl bg-sky-500/15 text-sky-300 border border-sky-500/30 text-xs font-semibold active:scale-95">✂️ Bo'lishish</button>
+          <button onclick="switchTab('history', 'debts')" class="px-3 py-2 rounded-xl bg-card2 text-slate-200 border border-borderc text-xs font-semibold active:scale-95">Ko'rish</button>
+        </div>
+      </section>
+
+      <!-- MAIN EXPENSE TREE (Asosiy Xarajatlar Daraxti) -->
+      <section class="rounded-3xl bg-card border border-borderc p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-bold flex items-center gap-1.5">🌳 Asosiy Xarajatlar Daraxti</h2>
+            <p class="text-[11px] text-slate-400">Kategoriya → Xizmat / Market / Taksi → Manzil</p>
+          </div>
+          <span id="tree-service-count" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">0 xizmat</span>
+        </div>
+        <div id="expense-tree" class="space-y-2"></div>
+      </section>
+    </main>
+
+    <!-- ==================== TAB 2: TAHLIL (COMPACT 3-TAB) ==================== -->
+    <main id="tab-analytics" class="tab-view px-4 pt-4 space-y-3.5 hidden">
+      <!-- Time Period Filter -->
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+        <button onclick="setAnalyticsPeriod('week')" data-period="week" class="period-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">Bu hafta</button>
+        <button onclick="setAnalyticsPeriod('month')" data-period="month" class="period-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">Bu oy</button>
+        <button onclick="setAnalyticsPeriod('prev_month')" data-period="prev_month" class="period-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">O'tgan oy</button>
+        <button onclick="setAnalyticsPeriod('all')" data-period="all" class="period-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition">Hammasi</button>
+      </div>
+
+      <!-- 3 Compact Segmented Sub-tabs -->
+      <div class="grid grid-cols-3 bg-card p-1 rounded-2xl border border-borderc">
+        <button onclick="setAnalyticsSubTab('overview')" id="subtab-btn-overview" class="py-2 rounded-xl text-xs font-bold transition">📊 Umumiy</button>
+        <button onclick="setAnalyticsSubTab('services')" id="subtab-btn-services" class="py-2 rounded-xl text-xs font-bold transition">🏪 Xizmatlar</button>
+        <button onclick="setAnalyticsSubTab('habits')" id="subtab-btn-habits" class="py-2 rounded-xl text-xs font-bold transition">🎯 Odatlar</button>
+      </div>
+
+      <!-- SUB-TAB A: UMUMIY -->
+      <div id="analytics-overview" class="space-y-3.5">
+        <!-- Horizontal Quick Insights Ribbon -->
+        <div id="insights-ribbon" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <!-- Interactive Doughnut Chart Card -->
+        <div class="rounded-3xl bg-card border border-borderc p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold">Kategoriyalar ulushi</h3>
+            <span class="text-[11px] text-slate-400">Bo'lakni bosing 👆</span>
+          </div>
+          <div class="relative h-52 flex items-center justify-center">
+            <canvas id="expenseChart"></canvas>
+            <div id="chart-center-label" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-10">
+              <span class="text-[11px] text-slate-400">Jami chiqim</span>
+              <span class="text-base font-extrabold text-white mt-0.5">0 so'm</span>
+            </div>
+          </div>
+
+          <!-- Selected Category Filter Bar + List -->
+          <div id="chart-filter-box" class="hidden mt-3 pt-3 border-t border-borderc">
+            <div class="flex items-center justify-between mb-2">
+              <span id="chart-filter-title" class="text-xs font-bold text-emerald-300"></span>
+              <button onclick="clearChartFilter()" class="text-[11px] px-2 py-0.5 rounded-lg bg-card2 text-slate-300">✕ Hammasi</button>
+            </div>
+            <div id="chart-filter-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+          </div>
+
+          <!-- Top-3 Categories -->
+          <div id="top3-categories" class="mt-3 pt-3 border-t border-borderc space-y-2"></div>
+        </div>
+
+        <!-- 2x2 Bento Grid -->
+        <div id="bento-grid" class="grid grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- SUB-TAB B: XIZMATLAR -->
+      <div id="analytics-services" class="space-y-3.5 hidden">
+        <!-- Taxi Route Price Comparison -->
+        <div class="rounded-3xl bg-card border border-borderc p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold">🚕 Yo'nalishda taksi taqqoslash</h3>
+              <p class="text-[11px] text-slate-400">Bir xil marshrutdagi o'rtacha narxlar</p>
+            </div>
+          </div>
+          <div id="taxi-comparison-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Market Average Check & Visit Frequency -->
+        <div class="rounded-3xl bg-card border border-borderc p-4">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold">🛒 Marketlar: o'rtacha chek va kirishlar</h3>
+            <p class="text-[11px] text-slate-400">Qayerga ko'p kirib, qancha tashlab chiqyapsiz</p>
+          </div>
+          <div id="market-stats-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Personal Inflation -->
+        <div class="rounded-3xl bg-card border border-borderc p-4">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold">📈 Shaxsiy inflyatsiya kuzatuvi</h3>
+            <p class="text-[11px] text-slate-400">Odatiy xizmatlarda o'rtacha narx o'zgarishi</p>
+          </div>
+          <div id="inflation-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB C: ODATLAR VA LIMIT -->
+      <div id="analytics-habits" class="space-y-3.5 hidden">
+        <!-- Service Limits -->
+        <div class="rounded-3xl bg-card border border-borderc p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold">🎯 Xizmatlar bo'yicha oylik limit</h3>
+              <p class="text-[11px] text-slate-400">80% da sariq, 100% da qizil ogohlantirish</p>
+            </div>
+            <button onclick="openLimitModal()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-semibold">+ Limit</button>
+          </div>
+          <div id="service-limits-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 7x4 Spending Heatmap -->
+        <div class="rounded-3xl bg-card border border-borderc p-4">
+          <div class="mb-3">
+            <h3 class="text-sm font-bold">🔥 Xavfli soatlar xaritasi (Heatmap)</h3>
+            <p class="text-[11px] text-slate-400">Hafta kunlari va kun vaqti bo'yicha xarajat intensivligi</p>
+          </div>
+          <div id="spending-heatmap"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 3: TARIX & QARZLAR ==================== -->
+    <main id="tab-history" class="tab-view px-4 pt-4 space-y-3.5 hidden">
+      <div class="grid grid-cols-2 bg-card p-1 rounded-2xl border border-borderc">
+        <button onclick="setHistorySubTab('tx')" id="hist-btn-tx" class="py-2 rounded-xl text-xs font-bold transition">📋 Tranzaksiyalar</button>
+        <button onclick="setHistorySubTab('debts')" id="hist-btn-debts" class="py-2 rounded-xl text-xs font-bold transition">🤝 Qarzlar</button>
+      </div>
+
+      <!-- Transactions List -->
+      <div id="history-tx-view" class="space-y-3">
+        <div class="flex gap-2">
+          <input id="history-search" oninput="renderHistory()" type="text" placeholder="Qidirish: Korzinka, Yandex, osh..." class="flex-1 bg-card border border-borderc rounded-2xl px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500" />
+          <select id="history-wallet-filter" onchange="renderHistory()" class="bg-card border border-borderc rounded-2xl px-2.5 py-2.5 text-xs outline-none"></select>
+        </div>
+        <div id="transactions-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Debts View -->
+      <div id="history-debts-view" class="space-y-3 hidden">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-2xl bg-card border border-borderc p-3.5">
+            <div class="text-[11px] text-slate-400">Menga qaytarilishi kerak</div>
+            <div id="debts-lent-total" class="text-base font-bold text-emerald-400 mt-0.5">0 so'm</div>
+          </div>
+          <div class="rounded-2xl bg-card border border-borderc p-3.5">
+            <div class="text-[11px] text-slate-400">Men qaytarishim kerak</div>
+            <div id="debts-borrowed-total" class="text-base font-bold text-rose-400 mt-0.5">0 so'm</div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openSplitBillModal()" class="flex-1 py-2.5 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-bold active:scale-95">✂️ Hisobni bo'lishish</button>
+          <button onclick="openDebtModal()" class="flex-1 py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold active:scale-95">+ Yangi qarz</button>
+        </div>
+        <div id="debts-list" class="space-y-2"></div>
+      </div>
+    </main>
+
+    <!-- ==================== TAB 4: SOZLAMALAR ==================== -->
+    <main id="tab-settings" class="tab-view px-4 pt-4 space-y-4 hidden">
+      <!-- 1. GEMINI API KEY SETTINGS -->
+      <section class="rounded-3xl bg-card border border-borderc p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold flex items-center gap-1.5">🤖 Gemini AI Kaliti</h3>
+            <p class="text-[11px] text-slate-400">Faqat shu telefonda saqlanadi (GitHub'da ko'rinmaydi)</p>
+          </div>
+          <span id="gemini-key-pill" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-semibold">Kiritilmagan</span>
+        </div>
+
+        <div class="relative">
+          <input id="input-gemini-key" type="password" placeholder="AIzaSy... kalitini shu yerga joylang" class="w-full bg-bg border border-borderc rounded-2xl pl-3.5 pr-11 py-2.5 text-sm outline-none focus:border-emerald-500" />
+          <button onclick="toggleKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">👁️</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select id="select-gemini-model" class="bg-bg border border-borderc rounded-xl px-2.5 py-2 text-xs text-slate-300 outline-none flex-1">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Tavsiya)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash (Zaxira)</option>
+          </select>
+          <button onclick="saveGeminiKey()" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs active:scale-95">Saqlash</button>
+          <button onclick="testGeminiKey()" class="px-3 py-2 rounded-xl bg-card2 border border-borderc text-xs font-semibold active:scale-95">🧪 Test</button>
+        </div>
+        <div id="gemini-test-msg" class="text-xs hidden"></div>
+        <p class="text-[11px] text-slate-400">Bepul kalit olish: <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-sky-400 underline">aistudio.google.com</a></p>
+      </section>
+
+      <!-- 2. FIREBASE FIRESTORE CLOUD SYNC -->
+      <section class="rounded-3xl bg-card border border-borderc p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold flex items-center gap-1.5">☁️ Firebase Firestore Baza</h3>
+            <p class="text-[11px] text-slate-400">Ma'lumotlarni bulutda doimiy saqlash</p>
+          </div>
+          <span id="fb-status-pill" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-semibold">Ulanmagan</span>
+        </div>
+
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Shaxsiy Sinxronizatsiya ID (maxfiy so'z)</label>
+          <input id="input-fb-sync-id" type="text" placeholder="Masalan: mening_hamyonim_2026" class="w-full bg-bg border border-borderc rounded-2xl px-3.5 py-2 text-sm outline-none focus:border-sky-500" />
+        </div>
+
+        <div>
+          <label class="text-[11px] text-slate-400 block mb-1">Firebase Config (console.firebase.google.com dan nusxalang)</label>
+          <textarea id="input-fb-config" rows="4" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", "appId": "..."}' class="w-full bg-bg border border-borderc rounded-2xl p-3 text-xs font-mono outline-none focus:border-sky-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input id="chk-fb-autosync" type="checkbox" class="accent-emerald-500 w-4 h-4 rounded" onchange="saveAutoSyncPref()" />
+            Avtomatik bulutga saqlash
+          </label>
+          <button onclick="saveAndConnectFirebase()" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-xs active:scale-95">Ulash</button>
+        </div>
+
+        <div id="fb-actions-row" class="grid grid-cols-2 gap-2 hidden">
+          <button onclick="pushToFirebase(true)" class="py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold active:scale-95">⬆️ Bulutga yuklash</button>
+          <button onclick="pullFromFirebase(true)" class="py-2 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-semibold active:scale-95">⬇️ Bulutdan olish</button>
+        </div>
+        <div id="fb-msg" class="text-xs hidden"></div>
+      </section>
+
+      <!-- 3. PWA INSTALL GUIDE -->
+      <section class="rounded-3xl bg-card border border-borderc p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold">📱 Telefonga ilova qilib o'rnatish (PWA)</h3>
+          <span id="pwa-installed-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold">O'rnatilgan ✓</span>
+        </div>
+        <button id="btn-pwa-install" onclick="triggerPwaInstall()" class="hidden w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-sky-500 text-slate-950 font-bold text-xs active:scale-95">📲 Bosh ekranga o'rnatish</button>
+        <div class="text-xs text-slate-300 space-y-1 leading-relaxed">
+          <p><strong>iPhone (Safari):</strong> Pastki <strong>Ulashish (□↑)</strong> tugmasi → <strong>"Bosh ekranga qo'shish"</strong> → <strong>Qo'shish</strong>.</p>
+          <p><strong>Android (Chrome):</strong> Yuqoridagi <strong>⋮</strong> menyu → <strong>"Asosiy ekranga qo'shish"</strong>.</p>
+        </div>
+      </section>
+
+      <!-- 4. WALLETS MANAGEMENT -->
+      <section class="rounded-3xl bg-card border border-borderc p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold">💳 Hamyonlar va balanslarni tahrirlash</h3>
+          <button onclick="openAddWalletModal()" class="text-xs text-emerald-400 font-semibold">+ Karta</button>
+        </div>
+        <div id="settings-wallets-list" class="space-y-2"></div>
+      </section>
+
+      <!-- 5. MY SERVICES CATALOG -->
+      <section class="rounded-3xl bg-card border border-borderc p-4 space-y-2.5">
+        <h3 class="text-sm font-bold">🏪 Mening xizmatlarim katalogi</h3>
+        <div id="settings-services-list" class="flex flex-wrap gap-1.5"></div>
+      </section>
+
+      <!-- 6. PIN LOCK -->
+      <section class="rounded-3xl bg-card border border-borderc p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold">🔒 4 xonali PIN-kod qulfi</h3>
+            <p id="pin-status-text" class="text-[11px] text-slate-400">O'chirilgan</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="setupPinPrompt()" class="px-3 py-1.5 rounded-xl bg-card2 border border-borderc text-xs font-semibold">O'rnatish</button>
+            <button id="btn-disable-pin" onclick="disablePin()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 text-xs font-semibold">O'chirish</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. REPORTS, EXPORT & RESET -->
+      <section class="rounded-3xl bg-card border border-borderc p-4 space-y-2.5">
+        <h3 class="text-sm font-bold">📊 Hisobot, Zaxira va Tozalash</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportCSV()" class="py-2.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold active:scale-95">📥 Excel (CSV)</button>
+          <button onclick="openMonthlyReportModal()" class="py-2.5 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-bold active:scale-95">📄 Oylik hisobot</button>
+          <button onclick="exportJSON()" class="py-2.5 rounded-2xl bg-card2 border border-borderc text-slate-200 text-xs font-semibold active:scale-95">💾 JSON zaxira</button>
+          <label class="py-2.5 rounded-2xl bg-card2 border border-borderc text-slate-200 text-xs font-semibold text-center cursor-pointer active:scale-95">
+            📂 JSON tiklash
+            <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="resetToZero()" class="py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-bold active:scale-95">🧹 0 ga tushirish</button>
+          <button onclick="loadDemoData()" class="py-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold active:scale-95">✨ Namuna yuklash</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== BOTTOM NAVIGATION ==================== -->
+  <nav class="bottom-nav fixed bottom-0 left-1/2 -translate-x-1/2 w-full z-40 glass border-t border-borderc/80 px-2 pt-2 flex items-end justify-around">
+    <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center gap-0.5 w-16 py-1 text-emerald-400">
+      <span class="text-xl leading-none">🏠</span>
+      <span class="text-[10px] font-semibold">Asosiy</span>
+    </button>
+    <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn flex flex-col items-center gap-0.5 w-16 py-1 text-slate-400">
+      <span class="text-xl leading-none">📊</span>
+      <span class="text-[10px] font-semibold">Tahlil</span>
+    </button>
+
+    <!-- Center Floating Voice / AI Hub Button -->
+    <button onclick="openAiHub('add')" class="-mt-7 w-16 h-16 rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-sky-500 text-slate-950 shadow-xl shadow-emerald-500/35 border-4 border-bg flex flex-col items-center justify-center active:scale-95 transition">
+      <span class="text-2xl leading-none">🎤</span>
+    </button>
+
+    <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex flex-col items-center gap-0.5 w-16 py-1 text-slate-400">
+      <span class="text-xl leading-none">📋</span>
+      <span class="text-[10px] font-semibold">Tarix</span>
+    </button>
+    <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center gap-0.5 w-16 py-1 text-slate-400">
+      <span class="text-xl leading-none">⚙️</span>
+      <span class="text-[10px] font-semibold">Sozlama</span>
+    </button>
+  </nav>
+
+  <!-- ==================== 5-SECOND UNDO TOAST ==================== -->
+  <div id="undo-toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 w-[92%] max-w-[440px] z-50 bg-slate-800 border border-slate-600 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3 hidden animate-sheet">
+    <span id="undo-toast-text" class="text-xs font-medium truncate">O'chirildi</span>
+    <button onclick="performUndo()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold shrink-0">↩️ Bekor qilish</button>
+  </div>
+
+  <!-- ==================== GENERAL TOAST ==================== -->
+  <div id="toast-box" class="fixed top-16 left-1/2 -translate-x-1/2 z-[90] px-4 py-2.5 rounded-2xl bg-slate-800 border border-slate-600 text-xs font-semibold text-white shadow-2xl hidden"></div>
+
+  <!-- ==================== MODAL: 3-MODE AI / VOICE / SCANNER HUB ==================== -->
+  <div id="modal-ai-hub" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden flex items-end justify-center">
+    <div class="w-full max-w-[480px] bg-card border-t border-borderc rounded-t-3xl p-5 pb-8 max-h-[90dvh] overflow-y-auto animate-sheet space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">🎙️ Aqlli AI Markaz</h3>
+        <button onclick="closeAiHub()" class="w-8 h-8 rounded-full bg-card2 text-slate-300 flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- 3 Hub Mode Switch -->
+      <div class="grid grid-cols-3 bg-bg p-1 rounded-2xl border border-borderc">
+        <button onclick="setHubMode('add')" id="hub-btn-add" class="py-2 rounded-xl text-xs font-bold transition">➕ Kiritish</button>
+        <button onclick="setHubMode('ask')" id="hub-btn-ask" class="py-2 rounded-xl text-xs font-bold transition">❓ So'rash</button>
+        <button onclick="setHubMode('scan')" id="hub-btn-scan" class="py-2 rounded-xl text-xs font-bold transition">📸 Chek</button>
+      </div>
+
+      <!-- VOICE & TEXT PANEL (ADD + ASK) -->
+      <div id="hub-voice-panel" class="space-y-3.5">
+        <!-- Recording Engine Selector -->
+        <div class="flex items-center justify-between bg-bg/70 px-3 py-2 rounded-2xl border border-borderc/80">
+          <span class="text-[11px] text-slate-400">Ovoz dvigateli:</span>
+          <div class="flex gap-1.5">
+            <button onclick="setMicEngine('ai')" id="engine-btn-ai" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition">🎙️ AI Ovoz</button>
+            <button onclick="setMicEngine('browser')" id="engine-btn-browser" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition">⚡ Tezkor matn</button>
+          </div>
+        </div>
+
+        <!-- Big Microphone Zone -->
+        <div class="flex flex-col items-center justify-center py-3 bg-bg/60 rounded-3xl border border-borderc/80">
+          <div class="relative mb-3">
+            <button id="btn-mic-main" onclick="toggleRecording()" class="relative z-10 w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-sky-500 text-slate-950 text-3xl flex items-center justify-center shadow-lg shadow-emerald-500/30 active:scale-95 transition">
+              🎤
+            </button>
+          </div>
+
+          <!-- Live Waveform & Timer -->
+          <div id="recording-live-box" class="hidden flex-col items-center gap-2 w-full px-4">
+            <div class="flex items-center gap-2 text-rose-400 font-bold text-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+              <span id="rec-timer">00:00</span>
+            </div>
+            <div id="wave-bars" class="flex items-center justify-center gap-1 h-8">
+              <div class="wave-bar h-2"></div><div class="wave-bar h-4"></div><div class="wave-bar h-6"></div>
+              <div class="wave-bar h-3"></div><div class="wave-bar h-7"></div><div class="wave-bar h-5"></div>
+              <div class="wave-bar h-3"></div><div class="wave-bar h-6"></div><div class="wave-bar h-4"></div>
+              <div class="wave-bar h-2"></div>
+            </div>
+            <div class="flex gap-2 mt-1 w-full">
+              <button onclick="cancelRecording()" class="flex-1 py-2 rounded-xl bg-card2 text-slate-300 text-xs font-semibold">✕ Bekor</button>
+              <button onclick="stopAndAnalyzeRecording()" class="flex-1 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">⏹️ To'xtatish va Tahlil</button>
+            </div>
+          </div>
+
+          <p id="mic-hint-text" class="text-xs text-slate-400 text-center px-4">
+            Gapirish uchun mikrofonni bosing. Masalan:<br/>
+            <span class="text-emerald-300">"Korzinkadan 85 mingga meva oldim, Humo kartadan"</span>
+          </p>
+        </div>
+
+        <!-- Layer 3 Error Fallback Panel -->
+        <div id="mic-error-box" class="hidden rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3 space-y-2.5">
+          <p id="mic-error-msg" class="text-xs text-rose-200 leading-relaxed"></p>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="retryRecording()" class="py-2 rounded-xl bg-card2 text-xs font-semibold text-white">🔄 Qayta</button>
+            <label class="py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold text-center cursor-pointer">
+              📁 Ovoz yukla
+              <input type="file" accept="audio/*" class="hidden" onchange="handleAudioFileUpload(event)" />
+            </label>
+            <button onclick="focusKeyboardMic()" class="py-2 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-semibold">⌨️ Klaviatura</button>
+          </div>
+        </div>
+
+        <!-- Text Input + Submit -->
+        <div class="space-y-2">
+          <textarea id="ai-text-input" rows="2" placeholder="Yoki shu yerga yozing / klaviatura mikrofonidan gapiring..." class="w-full bg-bg border border-borderc rounded-2xl p-3 text-sm outline-none focus:border-emerald-500"></textarea>
+          <div id="ai-example-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <button id="btn-ai-submit" onclick="processAiTextInput()" class="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm active:scale-95 transition">✨ Tahlil qilish</button>
+        </div>
+
+        <!-- Ask Answer Card -->
+        <div id="ask-answer-box" class="hidden rounded-2xl bg-sky-500/10 border border-sky-500/30 p-4 space-y-1.5">
+          <div class="text-xs font-bold text-sky-300">🤖 Hamyon javobi:</div>
+          <div id="ask-answer-text" class="text-sm text-slate-100 leading-relaxed"></div>
+        </div>
+      </div>
+
+      <!-- RECEIPT / SCREENSHOT SCANNER PANEL -->
+      <div id="hub-scan-panel" class="hidden space-y-3.5">
+        <div class="rounded-3xl bg-bg/70 border-2 border-dashed border-borderc p-6 text-center space-y-3">
+          <div class="text-4xl">🧾</div>
+          <div class="text-sm font-bold">Do'kon cheki yoki Payme / Click / Uzum skrinshoti</div>
+          <p class="text-xs text-slate-400">Rasmga oling yoki galereyadan tanlang — Gemini Vision summa, do'kon va kartani o'zi o'qiydi.</p>
+          <div class="flex gap-2 justify-center pt-1">
+            <label class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 text-xs font-bold cursor-pointer active:scale-95">
+              📷 Rasmga olish
+              <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptImage(event)" />
+            </label>
+            <label class="px-4 py-2.5 rounded-2xl bg-card2 border border-borderc text-slate-100 text-xs font-semibold cursor-pointer active:scale-95">
+              🖼️ Galereyadan
+              <input type="file" accept="image/*" class="hidden" onchange="handleReceiptImage(event)" />
+            </label>
+          </div>
+        </div>
+        <div id="scan-preview-box" class="hidden space-y-2">
+          <img id="scan-preview-img" class="w-full max-h-48 object-contain rounded-2xl border border-borderc bg-black" />
+          <div id="scan-status-text" class="text-xs text-center text-emerald-300 font-semibold">🔍 Chek tahlil qilinmoqda...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRM PARSED ITEMS ==================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm hidden flex items-end justify-center">
+    <div class="w-full max-w-[480px] bg-card border-t border-borderc rounded-t-3xl p-5 pb-8 max-h-[90dvh] overflow-y-auto animate-sheet space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">✅ Tasdiqlash va tahrirlash</h3>
+          <p id="confirm-raw-text" class="text-[11px] text-slate-400 italic truncate max-w-[300px]"></p>
+        </div>
+        <button onclick="closeConfirmModal()" class="w-8 h-8 rounded-full bg-card2 text-slate-300">✕</button>
+      </div>
+      <div id="confirm-items-container" class="space-y-3"></div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeConfirmModal()" class="flex-1 py-3 rounded-2xl bg-card2 text-slate-300 font-semibold text-sm">Bekor</button>
+        <button onclick="commitConfirmedItems()" class="flex-[2] py-3 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm active:scale-95">💾 Hamyonga saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SERVICE HISTORY SHEET ==================== -->
+  <div id="modal-service-sheet" class="fixed inset-0 z-[55] bg-black/70 backdrop-blur-sm hidden flex items-end justify-center">
+    <div class="w-full max-w-[480px] bg-card border-t border-borderc rounded-t-3xl p-5 pb-8 max-h-[82dvh] overflow-y-auto animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="sheet-service-title" class="text-base font-bold">Xizmat tarixi</h3>
+          <p id="sheet-service-meta" class="text-xs text-slate-400"></p>
+        </div>
+        <button onclick="closeModal('modal-service-sheet')" class="w-8 h-8 rounded-full bg-card2 text-slate-300">✕</button>
+      </div>
+      <div id="sheet-service-list" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: INTERNAL TRANSFER ==================== -->
+  <div id="modal-transfer" class="fixed inset-0 z-[55] bg-black/70 backdrop-blur-sm hidden flex items-end justify-center">
+    <div class="w-full max-w-[480px] bg-card border-t border-borderc rounded-t-3xl p-5 pb-8 animate-sheet space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">⇄ Ichki o'tkazma (Xarajat emas)</h3>
+        <button onclick="closeModal('modal-transfer')" class="w-8 h-8 rounded-full bg-card2 text-slate-300">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-[11px] text-slate-400">Qayerdan</label>
+          <select id="tr-from" class="w-full mt-1 bg-bg border border-borderc rounded-xl p-2.5 text-sm"></select>
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-400">Qayerga</label>
+          <select id="tr-to" class="w-full mt-1 bg-bg border border-borderc rounded-xl p-2.5 text-sm"></select>
+        </div>
+      </div>
+      <div>
+        <label class="text-[11px] text-slate-400">Summa (so'm)</label>
+        <input id="tr-amount" type="number" placeholder="200000" class="w-full mt-1 bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      </div>
+      <div>
+        <label class="text-[11px] text-slate-400">Izoh</label>
+        <input id="tr-note" type="text" placeholder="Bankomatdan naqd yechish" class="w-full mt-1 bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      </div>
+      <button onclick="submitTransfer()" class="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm">O'tkazish</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SPLIT BILL ==================== -->
+  <div id="modal-split" class="fixed inset-0 z-[55] bg-black/70 backdrop-blur-sm hidden flex items-end justify-center">
+    <div class="w-full max-w-[480px] bg-card border-t border-borderc rounded-t-3xl p-5 pb-8 animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">✂️ Hisobni do'stlar bilan bo'lishish</h3>
+        <button onclick="closeModal('modal-split')" class="w-8 h-8 rounded-full bg-card2 text-slate-300">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">Sizning ulushingiz chiqimga, do'stlar ulushi avtomatik "Kutilayotgan qarzlar"ga yoziladi.</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-[11px] text-slate-400">Jami to'langan summa</label>
+          <input id="sp-total" type="number" placeholder="300000" oninput="updateSplitPreview()" class="w-full mt-1 bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-400">Kishi soni (siz bilan)</label>
+          <input id="sp-people" type="number" value="4" min="2" oninput="updateSplitPreview()" class="w-full mt-1 bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-[11px] text-slate-400">Joy / Xizmat nomi</label>
+          <input id="sp-service" type="text" placeholder="Choyxona / Kafe" class="w-full mt-1 bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-400">Qaysi hamyondan</label>
+          <select id="sp-wallet" class="w-full mt-1 bg-bg border border-borderc rounded-xl p-2.5 text-sm"></select>
+        </div>
+      </div>
+      <div>
+        <label class="text-[11px] text-slate-400">Do'stlar ismi (vergul bilan)</label>
+        <input id="sp-names" type="text" placeholder="Sardor, Jasur, Aziz" class="w-full mt-1 bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      </div>
+      <div id="sp-preview" class="text-xs bg-bg rounded-xl p-2.5 text-emerald-300"></div>
+      <button onclick="submitSplitBill()" class="w-full py-3 rounded-2xl bg-sky-500 text-slate-950 font-bold text-sm">Saqlash va bo'lishish</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD DEBT ==================== -->
+  <div id="modal-debt" class="fixed inset-0 z-[55] bg-black/70 backdrop-blur-sm hidden flex items-end justify-center">
+    <div class="w-full max-w-[480px] bg-card border-t border-borderc rounded-t-3xl p-5 pb-8 animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">🤝 Qarz yozish</h3>
+        <button onclick="closeModal('modal-debt')" class="w-8 h-8 rounded-full bg-card2 text-slate-300">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <select id="db-dir" class="bg-bg border border-borderc rounded-xl p-2.5 text-sm">
+          <option value="lent">Men qarz berdim</option>
+          <option value="borrowed">Men qarz oldim</option>
+        </select>
+        <select id="db-wallet" class="bg-bg border border-borderc rounded-xl p-2.5 text-sm"></select>
+      </div>
+      <input id="db-person" type="text" placeholder="Kishi ismi (masalan: Sardor)" class="w-full bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      <input id="db-amount" type="number" placeholder="Summa (so'm)" class="w-full bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      <input id="db-note" type="text" placeholder="Izoh (masalan: Oy oxirigacha)" class="w-full bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      <button onclick="submitDebt()" class="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm">Saqlash</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD SERVICE LIMIT ==================== -->
+  <div id="modal-limit" class="fixed inset-0 z-[55] bg-black/70 backdrop-blur-sm hidden flex items-end justify-center">
+    <div class="w-full max-w-[480px] bg-card border-t border-borderc rounded-t-3xl p-5 pb-8 animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">🎯 Xizmatga oylik limit qo'yish</h3>
+        <button onclick="closeModal('modal-limit')" class="w-8 h-8 rounded-full bg-card2 text-slate-300">✕</button>
+      </div>
+      <input id="lim-service" type="text" list="services-datalist" placeholder="Xizmat nomi (Yandex Go, Korzinka...)" class="w-full bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      <datalist id="services-datalist"></datalist>
+      <input id="lim-amount" type="number" placeholder="Oylik limit (so'm), masalan: 250000" class="w-full bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      <button onclick="submitServiceLimit()" class="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm">Limitni saqlash</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD QUICK TEMPLATE ==================== -->
+  <div id="modal-template" class="fixed inset-0 z-[55] bg-black/70 backdrop-blur-sm hidden flex items-end justify-center">
+    <div class="w-full max-w-[480px] bg-card border-t border-borderc rounded-t-3xl p-5 pb-8 animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">⚡ Tezkor shablon qo'shish</h3>
+        <button onclick="closeModal('modal-template')" class="w-8 h-8 rounded-full bg-card2 text-slate-300">✕</button>
+      </div>
+      <input id="tpl-label" type="text" placeholder="Nomi (masalan: Kofe)" class="w-full bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="tpl-amount" type="number" placeholder="Summa (18000)" class="bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+        <select id="tpl-cat" class="bg-bg border border-borderc rounded-xl p-2.5 text-sm"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="tpl-service" type="text" placeholder="Xizmat (Safia, Yandex Go)" class="bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+        <select id="tpl-wallet" class="bg-bg border border-borderc rounded-xl p-2.5 text-sm"></select>
+      </div>
+      <button onclick="submitTemplate()" class="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm">Shablon qo'shish</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD WALLET ==================== -->
+  <div id="modal-wallet" class="fixed inset-0 z-[55] bg-black/70 backdrop-blur-sm hidden flex items-end justify-center">
+    <div class="w-full max-w-[480px] bg-card border-t border-borderc rounded-t-3xl p-5 pb-8 animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">💳 Yangi hamyon / karta qo'shish</h3>
+        <button onclick="closeModal('modal-wallet')" class="w-8 h-8 rounded-full bg-card2 text-slate-300">✕</button>
+      </div>
+      <input id="wal-name" type="text" placeholder="Nomi (masalan: Kapitalbank Visa)" class="w-full bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <select id="wal-type" class="bg-bg border border-borderc rounded-xl p-2.5 text-sm">
+          <option value="card">💳 Karta</option>
+          <option value="cash">💵 Naqd</option>
+          <option value="savings">🏦 Jamg'arma</option>
+        </select>
+        <input id="wal-balance" type="number" placeholder="Boshlang'ich balans" class="bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      </div>
+      <input id="wal-note" type="text" placeholder="Keshbek eslatmasi (ixtiyoriy, masalan: 2% kafe)" class="w-full bg-bg border border-borderc rounded-xl p-2.5 text-sm" />
+      <button onclick="submitNewWallet()" class="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm">Qo'shish</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MONTHLY REPORT ==================== -->
+  <div id="modal-report" class="fixed inset-0 z-[55] bg-black/75 backdrop-blur-sm hidden flex items-end justify-center">
+    <div class="w-full max-w-[480px] bg-card border-t border-borderc rounded-t-3xl p-5 pb-8 max-h-[86dvh] overflow-y-auto animate-sheet space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">📄 Oylik Moliyaviy Hisobot</h3>
+        <button onclick="closeModal('modal-report')" class="w-8 h-8 rounded-full bg-card2 text-slate-300">✕</button>
+      </div>
+      <div id="monthly-report-body" class="space-y-3 text-sm"></div>
+      <button onclick="copyMonthlyReport()" class="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-sm">📋 Matnni nusxalash</button>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 🔥 FIREBASE CONFIG JOYI (Ixtiyoriy: shu yerga yoki Ilova Sozlamalariga yozing)
+    // =========================================================================
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    // ==================== CONSTANTS & CATEGORIES ====================
+    const STORAGE_KEY = 'ovozli_hamyon_pro_v4_state';
+    const KEY_GEMINI = 'oh_gemini_api_key';
+    const KEY_GEMINI_MODEL = 'oh_gemini_model';
+    const KEY_FB_CONFIG = 'oh_firebase_config';
+    const KEY_FB_SYNC_ID = 'oh_firebase_sync_id';
+    const KEY_FB_AUTOSYNC = 'oh_firebase_autosync';
+    const KEY_PIN = 'oh_pin_code';
+
+    const CATEGORIES = {
+      oziq_ovqat: { name: 'Oziq-ovqat va bozor', icon: '🛒', type: 'expense', color: '#10b981', services: ['Korzinka', 'Havas', 'Makro', 'Chorsu bozor', 'Magnum', 'Baraka Market', 'Mahalla do\'koni'] },
+      kafe: { name: 'Kafe va tamaddi', icon: '🍔', type: 'expense', color: '#f59e0b', services: ['Evos', 'Oqtepa Lavash', 'KFC', 'Safia', 'Bon!', 'Choyxona', 'Osh markazi'] },
+      transport: { name: 'Transport va taksi', icon: '🚕', type: 'expense', color: '#38bdf8', services: ['Yandex Go', 'Uklon', 'MyTaxi', 'InDrive', 'Metro / Avtobus', 'Zapravka'] },
+      aloqa: { name: 'Aloqa va internet', icon: '📱', type: 'expense', color: '#a855f7', services: ['Uztelecom', 'Ucell', 'Beeline', 'Mobiuz', 'Spotify', 'Telegram Premium'] },
+      uy_kommunal: { name: 'Uy va kommunal', icon: '🏠', type: 'expense', color: '#6366f1', services: ['Ijara', 'Elektr energiya', 'Gaz', 'Suv', 'Xo\'jalik mollari'] },
+      kiyim: { name: 'Kiyim va parvarish', icon: '👕', type: 'expense', color: '#ec4899', services: ['Barbershop', 'LC Waikiki', 'Bozor kiyim', 'Uzum Market', 'Parfyumeriya'] },
+      sogliq: { name: 'Sog\'liq va dorixona', icon: '💊', type: 'expense', color: '#ef4444', services: ['Dorixona', 'OxyMed', 'Klinika', 'Stomatolog'] },
+      talim: { name: 'Ta\'lim va rivojlanish', icon: '📚', type: 'expense', color: '#14b8a6', services: ['Kitob do\'koni', 'O\'quv kurs', 'Kontrakt', 'Kanselyariya'] },
+      kongilochar: { name: 'Ko\'ngilochar', icon: '🎮', type: 'expense', color: '#f97316', services: ['PlayStation', 'Kino', 'Futbol', 'Bilyard', 'Stol tennisi'] },
+      sovga: { name: 'Sovg\'a va ehson', icon: '🎁', type: 'expense', color: '#f43f5e', services: ['Gul do\'koni', 'Sovg\'a', 'Ehson'] },
+      boshqa_chiqim: { name: 'Boshqa chiqimlar', icon: '📦', type: 'expense', color: '#64748b', services: ['Boshqa'] },
+      oylik: { name: 'Oylik maosh', icon: '💼', type: 'income', color: '#22c55e', services: ['Ishxona'] },
+      qoshimcha: { name: 'Qo\'shimcha daromad', icon: '💰', type: 'income', color: '#10b981', services: ['Frilans', 'Savdo', 'Bonus'] },
+      yordam: { name: 'Stipendiya / Yordam', icon: '🎓', type: 'income', color: '#06b6d4', services: ['Universitet', 'Oila'] },
+      keshbek: { name: 'Keshbek va sovg\'a', icon: '✨', type: 'income', color: '#eab308', services: ['Uzum Bank', 'Payme', 'Click'] },
+      boshqa_kirim: { name: 'Boshqa kirimlar', icon: '📥', type: 'income', color: '#84cc16', services: ['Boshqa'] }
+    };
+
+    const WALLET_GRADIENTS = [
+      'from-emerald-600/90 to-teal-800/90',
+      'from-sky-600/90 to-indigo-800/90',
+      'from-purple-600/90 to-fuchsia-800/90',
+      'from-amber-600/90 to-orange-800/90',
+      'from-slate-700 to-slate-900'
+    ];
+
+    // ==================== STATE ====================
+    let state = {
+      wallets: [],
+      transactions: [],
+      debts: [],
+      templates: [],
+      serviceLimits: {},
+      customServices: [],
+      privacyMode: false,
+      updatedAt: Date.now()
+    };
+
+    let currentTab = 'home';
+    let analyticsPeriod = 'month';
+    let analyticsSubTab = 'overview';
+    let historySubTab = 'tx';
+    let selectedChartCategory = null;
+    let expenseChartInstance = null;
+    let expandedTreeNodes = {};
+    let pendingConfirmItems = [];
+    let pendingRawText = '';
+    let undoSnapshot = null;
+    let undoTimer = null;
+
+    // Hub & Mic State
+    let hubMode = 'add';
+    let micEngine = 'ai';
+    let isRecording = false;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let mediaStream = null;
+    let audioCtx = null;
+    let analyser = null;
+    let waveAnimId = null;
+    let recInterval = null;
+    let recSeconds = 0;
+    let speechRec = null;
+    let cancelRecFlag = false;
+
+    // Firebase & PWA
+    let fbDb = null;
+    let fbSyncTimer = null;
+    let deferredPwaPrompt = null;
+    let pinBuffer = '';
+
+    // ==================== PWA DYNAMIC MANIFEST & ICON ====================
+    function initPwaManifest() {
+      try {
+        const manifest = {
+          name: 'Ovozli Hamyon Pro',
+          short_name: 'Hamyon Pro',
+          description: 'Ovozli xarajatlar, karta va naqd balans hamda xizmatlar daraxti',
+          start_url: window.location.href.split('#')[0],
+          display: 'standalone',
+          background_color: '#0b1120',
+          theme_color: '#0b1120',
+          orientation: 'portrait',
+          icons: [
+            {
+              src: document.getElementById('app-favicon').href,
+              sizes: '512x512',
+              type: 'image/svg+xml',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+
+        // Generate 180x180 PNG apple-touch-icon for iOS Home Screen crispness
+        const c = document.createElement('canvas');
+        c.width = 180; c.height = 180;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 180, 180);
+        grad.addColorStop(0, '#0b1120');
+        grad.addColorStop(1, '#132a3e');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 180, 180);
+        const cg = ctx.createLinearGradient(35, 35, 145, 145);
+        cg.addColorStop(0, '#10b981');
+        cg.addColorStop(1, '#0ea5e9');
+        ctx.beginPath();
+        ctx.arc(90, 90, 58, 0, Math.PI * 2);
+        ctx.fillStyle = cg;
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 62px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🎙️', 90, 94);
+        document.getElementById('apple-touch-icon').href = c.toDataURL('image/png');
+      } catch (e) {}
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPwaPrompt = e;
+        document.getElementById('btn-pwa-install').classList.remove('hidden');
+      });
+
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+        document.getElementById('pwa-installed-badge').classList.remove('hidden');
+      }
+    }
+
+    async function triggerPwaInstall() {
+      if (!deferredPwaPrompt) return;
+      deferredPwaPrompt.prompt();
+      const res = await deferredPwaPrompt.userChoice;
+      if (res.outcome === 'accepted') {
+        document.getElementById('btn-pwa-install').classList.add('hidden');
+        document.getElementById('pwa-installed-badge').classList.remove('hidden');
+      }
+      deferredPwaPrompt = null;
+    }
+
+    // ==================== DEMO & STORAGE ====================
+    function createDemoState() {
+      const now = new Date();
+      const d = (daysAgo, hour = 13) => {
+        const dt = new Date(now.getTime() - daysAgo * 86400000);
+        dt.setHours(hour, Math.floor(Math.random() * 50), 0, 0);
+        return dt.toISOString();
+      };
+      return {
+        wallets: [
+          { id: 'w_humo', name: 'Humo', type: 'card', balance: 1850000, note: 'Asosiy karta', colorIdx: 0 },
+          { id: 'w_uzcard', name: 'Uzcard', type: 'card', balance: 620000, note: 'Oylik karta', colorIdx: 1 },
+          { id: 'w_uzum', name: 'Uzum Bank', type: 'card', balance: 410000, note: '2% keshbek', colorIdx: 2 },
+          { id: 'w_tbc', name: 'TBC', type: 'card', balance: 290000, note: 'Onlayn to\'lov', colorIdx: 3 },
+          { id: 'w_cash', name: 'Naqd pul', type: 'cash', balance: 340000, note: 'Hamyon', colorIdx: 4 }
+        ],
+        transactions: [
+          { id: 't1', type: 'income', amount: 3500000, walletId: 'w_uzcard', categoryId: 'oylik', service: 'Ishxona', location: '', description: 'Oylik maosh', rawText: 'Uzcardga 3.5 mln oylik tushdi', createdAt: d(14, 10) },
+          { id: 't2', type: 'expense', amount: 185000, walletId: 'w_humo', categoryId: 'oziq_ovqat', service: 'Korzinka', location: 'Chilonzor filiali', description: 'Haftalik mahsulotlar', rawText: 'Korzinkadan 185 mingga bozorlik qildim Humodan', createdAt: d(1, 19) },
+          { id: 't3', type: 'expense', amount: 42000, walletId: 'w_cash', categoryId: 'oziq_ovqat', service: 'Havas', location: 'Uy oldidagi', description: 'Non, sut, tuxum', rawText: 'Havasdan 42 mingga non sut oldim naqd', createdAt: d(2, 20) },
+          { id: 't4', type: 'expense', amount: 28000, walletId: 'w_uzum', categoryId: 'transport', service: 'Yandex Go', location: 'Chilonzor → Amir Temur', description: 'Taksi', rawText: 'Yandex Go bilan Chilonzordan Amir Temurga 28 ming Uzumdan', createdAt: d(1, 18) },
+          { id: 't5', type: 'expense', amount: 21000, walletId: 'w_cash', categoryId: 'transport', service: 'Uklon', location: 'Chilonzor → Amir Temur', description: 'Taksi', rawText: 'Uklonda Chilonzordan Amir Temurga 21 ming naqd', createdAt: d(3, 17) },
+          { id: 't6', type: 'expense', amount: 24000, walletId: 'w_humo', categoryId: 'transport', service: 'MyTaxi', location: 'Chilonzor → Amir Temur', description: 'Taksi', rawText: 'MyTaxi 24 ming Chilonzordan Amir Temurga Humodan', createdAt: d(5, 19) },
+          { id: 't7', type: 'expense', amount: 18000, walletId: 'w_cash', categoryId: 'kafe', service: 'Safia', location: 'Markaz', description: 'Kofe va shirinlik', rawText: 'Safiadan 18 mingga kofe oldim naqd', createdAt: d(0, 14) },
+          { id: 't8', type: 'expense', amount: 55000, walletId: 'w_uzum', categoryId: 'kafe', service: 'Evos', location: 'Novza', description: 'Lavash va kola', rawText: 'Evosda 55 ming tushlik Uzum kartadan', createdAt: d(2, 13) },
+          { id: 't9', type: 'expense', amount: 14000, walletId: 'w_cash', categoryId: 'oziq_ovqat', service: 'Havas', location: 'Uy oldidagi', description: 'Suv va shirinlik', rawText: 'Havas 14 ming naqd', createdAt: d(4, 21) },
+          { id: 't10', type: 'expense', amount: 22000, walletId: 'w_humo', categoryId: 'transport', service: 'Yandex Go', location: 'Chilonzor → Amir Temur', description: 'Taksi (oldin)', rawText: 'Yandex Go 22 ming', createdAt: d(12, 19) },
+          { id: 't11', type: 'transfer', amount: 200000, walletId: 'w_humo', toWalletId: 'w_cash', categoryId: null, service: 'Bankomat', location: '', description: 'Naqd yechish', rawText: 'Humodan 200 ming naqd yechdim', createdAt: d(6, 12) }
+        ],
+        debts: [
+          { id: 'd1', direction: 'lent', person: 'Sardor', amount: 120000, walletId: 'w_cash', status: 'active', note: 'Kafe hisobidan ulush', createdAt: d(2, 20) }
+        ],
+        templates: [
+          { id: 'tpl1', label: 'Kofe', icon: '☕', amount: 18000, categoryId: 'kafe', service: 'Safia', walletId: 'w_cash' },
+          { id: 'tpl2', label: 'Taksi', icon: '🚕', amount: 22000, categoryId: 'transport', service: 'Yandex Go', walletId: 'w_uzum' },
+          { id: 'tpl3', label: 'Tushlik', icon: '🍽️', amount: 45000, categoryId: 'kafe', service: 'Osh markazi', walletId: 'w_humo' },
+          { id: 'tpl4', label: 'Non/Suv', icon: '🛒', amount: 12000, categoryId: 'oziq_ovqat', service: 'Havas', walletId: 'w_cash' }
+        ],
+        serviceLimits: {
+          'Yandex Go': 200000,
+          'Korzinka': 600000
+        },
+        customServices: [],
+        privacyMode: false,
+        updatedAt: Date.now()
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = Object.assign(createDemoState(), parsed);
+        } else {
+          state = createDemoState();
+          saveState(false);
+        }
+      } catch (e) {
+        state = createDemoState();
+      }
+    }
+
+    function saveState(triggerCloud = true) {
+      state.updatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (triggerCloud && fbDb && localStorage.getItem(KEY_FB_AUTOSYNC) === '1') {
+        clearTimeout(fbSyncTimer);
+        fbSyncTimer = setTimeout(() => pushToFirebase(false), 900);
+      }
+    }
+
+    function pushUndoSnapshot(message) {
+      undoSnapshot = JSON.parse(JSON.stringify(state));
+      const box = document.getElementById('undo-toast');
+      document.getElementById('undo-toast-text').textContent = message;
+      box.classList.remove('hidden');
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        box.classList.add('hidden');
+        undoSnapshot = null;
+      }, 5500);
+    }
+
+    function performUndo() {
+      if (!undoSnapshot) return;
+      state = undoSnapshot;
+      undoSnapshot = null;
+      clearTimeout(undoTimer);
+      document.getElementById('undo-toast').classList.add('hidden');
+      saveState(true);
+      renderAll();
+      showToast('↩️ Oxirgi amal bekor qilindi');
+    }
+
+    // ==================== FORMATTING HELPERS ====================
+    function fmtMoney(n, showSign = false) {
+      if (state.privacyMode) return '••••••';
+      const abs = Math.round(Math.abs(Number(n) || 0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      if (showSign) return (n >= 0 ? '+' : '-') + abs + " so'm";
+      return (n < 0 ? '-' : '') + abs + " so'm";
+    }
+
+    function fmtShort(n) {
+      if (state.privacyMode) return '•••';
+      const v = Math.abs(Number(n) || 0);
+      if (v >= 1000000) return (v / 1000000).toFixed(1).replace(/\.0$/, '') + ' mln';
+      if (v >= 1000) return Math.round(v / 1000) + 'k';
+      return String(v);
+    }
+
+    function fmtDate(iso) {
+      const d = new Date(iso);
+      const months = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${d.getDate()} ${months[d.getMonth()]}, ${hh}:${mm}`;
+    }
+
+    function esc(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function escJs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast-box');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function getWallet(id) {
+      return state.wallets.find(w => w.id === id) || state.wallets[0] || { id: 'w_cash', name: 'Naqd', type: 'cash', balance: 0 };
+    }
+
+    function getAllKnownServices() {
+      const set = new Set(state.customServices || []);
+      Object.values(CATEGORIES).forEach(c => c.services.forEach(s => set.add(s)));
+      state.transactions.forEach(t => { if (t.service) set.add(t.service); });
+      return Array.from(set).filter(Boolean);
+    }
+
+    function registerServiceIfNew(serviceName) {
+      if (!serviceName) return false;
+      const clean = serviceName.trim();
+      if (!clean) return false;
+      const builtIn = new Set();
+      Object.values(CATEGORIES).forEach(c => c.services.forEach(s => builtIn.add(s.toLowerCase())));
+      if (!builtIn.has(clean.toLowerCase())) {
+        if (!state.customServices.some(s => s.toLowerCase() === clean.toLowerCase())) {
+          state.customServices.push(clean);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tab, sub) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-emerald-400');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById('nav-' + tab);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('text-emerald-400');
+      }
+      if (tab === 'history' && sub) setHistorySubTab(sub);
+      if (tab === 'analytics') renderAnalytics();
+      if (tab === 'history') renderHistory();
+      if (tab === 'settings') renderSettings();
+      if (tab === 'home') renderHome();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function togglePrivacy() {
+      state.privacyMode = !state.privacyMode;
+      document.getElementById('btn-privacy').textContent = state.privacyMode ? '🙈' : '👁️';
+      saveState(false);
+      renderAll();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // ==================== RENDER HOME ====================
+    function renderHome() {
+      const totalBal = state.wallets.reduce((s, w) => s + (Number(w.balance) || 0), 0);
+      document.getElementById('total-balance').textContent = fmtMoney(totalBal);
+
+      const now = new Date();
+      const monthNames = ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+      document.getElementById('home-month-badge').textContent = monthNames[now.getMonth()];
+
+      const monthTxs = state.transactions.filter(t => {
+        const d = new Date(t.createdAt);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+      const mInc = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const mExp = monthTxs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      document.getElementById('month-income').textContent = fmtMoney(mInc);
+      document.getElementById('month-expense').textContent = fmtMoney(mExp);
+
+      const activeLent = state.debts.filter(d => d.status === 'active' && d.direction === 'lent').reduce((s, d) => s + d.amount, 0);
+      const activeBorrowed = state.debts.filter(d => d.status === 'active' && d.direction === 'borrowed').reduce((s, d) => s + d.amount, 0);
+      const freeBal = Math.max(0, totalBal - activeBorrowed);
+      document.getElementById('free-balance-line').textContent = activeBorrowed > 0
+        ? `Erkin sarflash qoldig'i: ${fmtMoney(freeBal)}`
+        : (activeLent > 0 ? `Qaytishi kutilayotgan: +${fmtMoney(activeLent)}` : 'Karta va naqd qoldiqlar jamlanmasi');
+
+      // Wallets Carousel
+      const wEl = document.getElementById('wallets-carousel');
+      wEl.innerHTML = state.wallets.map((w, idx) => {
+        const grad = WALLET_GRADIENTS[w.colorIdx ?? (idx % WALLET_GRADIENTS.length)];
+        const icon = w.type === 'cash' ? '💵' : (w.type === 'savings' ? '🏦' : '💳');
+        return `
+          <div onclick="switchTab('history'); document.getElementById('history-wallet-filter').value='${w.id}'; renderHistory();" class="min-w-[148px] shrink-0 rounded-2xl bg-gradient-to-br ${grad} p-3.5 border border-white/10 shadow-md cursor-pointer active:scale-95 transition">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-base">${icon}</span>
+              <span class="text-[10px] bg-black/25 px-2 py-0.5 rounded-full text-white/90 truncate max-w-[85px]">${esc(w.note || (w.type === 'cash' ? 'Naqd' : 'Karta'))}</span>
+            </div>
+            <div class="text-xs text-white/80 font-medium truncate">${esc(w.name)}</div>
+            <div class="text-sm font-extrabold text-white mt-0.5">${fmtMoney(w.balance)}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Quick Templates
+      const tplEl = document.getElementById('quick-templates');
+      tplEl.innerHTML = state.templates.map(t => `
+        <button onclick="applyQuickTemplate('${t.id}')" class="shrink-0 flex items-center gap-2 px-3 py-2 rounded-2xl bg-card border border-borderc active:scale-95 transition">
+          <span class="text-base">${t.icon || '⚡'}</span>
+          <div class="text-left">
+            <div class="text-xs font-bold leading-tight">${esc(t.label)}</div>
+            <div class="text-[10px] text-emerald-400">${fmtShort(t.amount)}</div>
+          </div>
+        </button>
+      `).join('');
+
+      // Active Debts Banner
+      const activeDebts = state.debts.filter(d => d.status === 'active');
+      document.getElementById('home-debts-summary').textContent = activeDebts.length
+        ? `${activeDebts.length} ta faol qarz · +${fmtShort(activeLent)} / -${fmtShort(activeBorrowed)}`
+        : 'Faol qarzlar yo\'q';
+
+      // Render Expense Tree
+      renderExpenseTree();
+    }
+
+    function renderExpenseTree() {
+      const container = document.getElementById('expense-tree');
+      const expenses = state.transactions.filter(t => t.type === 'expense');
+      const totalExp = expenses.reduce((s, t) => s + t.amount, 0) || 1;
+
+      const byCat = {};
+      const allServicesSet = new Set();
+      expenses.forEach(tx => {
+        const cid = tx.categoryId || 'boshqa_chiqim';
+        if (!byCat[cid]) byCat[cid] = { total: 0, count: 0, services: {} };
+        byCat[cid].total += tx.amount;
+        byCat[cid].count++;
+        const srv = tx.service || 'Umumiy';
+        allServicesSet.add(srv);
+        if (!byCat[cid].services[srv]) byCat[cid].services[srv] = { total: 0, count: 0, locations: {}, txs: [] };
+        byCat[cid].services[srv].total += tx.amount;
+        byCat[cid].services[srv].count++;
+        byCat[cid].services[srv].txs.push(tx);
+        if (tx.location) {
+          if (!byCat[cid].services[srv].locations[tx.location]) byCat[cid].services[srv].locations[tx.location] = { total: 0, count: 0 };
+          byCat[cid].services[srv].locations[tx.location].total += tx.amount;
+          byCat[cid].services[srv].locations[tx.location].count++;
+        }
+      });
+
+      document.getElementById('tree-service-count').textContent = `${allServicesSet.size} xizmat`;
+
+      const sortedCats = Object.entries(byCat).sort((a, b) => b[1].total - a[1].total);
+      if (!sortedCats.length) {
+        container.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">Hali xarajatlar yo'q. Pastdagi 🎤 tugmasini bosib ovoz bilan kiriting!</div>`;
+        return;
+      }
+
+      container.innerHTML = sortedCats.map(([cid, data]) => {
+        const cat = CATEGORIES[cid] || CATEGORIES.boshqa_chiqim;
+        const pct = Math.round((data.total / totalExp) * 100);
+        const isOpen = !!expandedTreeNodes[cid];
+        const sortedServices = Object.entries(data.services).sort((a, b) => b[1].total - a[1].total);
+
+        const servicesHtml = isOpen ? `
+          <div class="mt-2.5 pl-3 border-l-2 border-borderc space-y-2">
+            ${sortedServices.map(([srvName, sData]) => {
+              const isCustom = state.customServices.some(s => s.toLowerCase() === srvName.toLowerCase());
+              const lim = state.serviceLimits[srvName];
+              let limHtml = '';
+              if (lim) {
+                const lp = Math.min(100, Math.round((sData.total / lim) * 100));
+                const lc = lp >= 100 ? 'bg-rose-500' : (lp >= 80 ? 'bg-amber-400' : 'bg-emerald-500');
+                limHtml = `<div class="mt-1.5 w-full h-1.5 bg-bg rounded-full overflow-hidden"><div class="h-full ${lc}" style="width:${lp}%"></div></div>`;
+              }
+              const locList = Object.entries(sData.locations).sort((a, b) => b[1].total - a[1].total);
+              return `
+                <div onclick="openServiceSheet('${escJs(srvName)}')" class="rounded-2xl bg-bg/70 border border-borderc/70 p-2.5 cursor-pointer active:scale-[0.99] transition">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="text-xs font-bold text-slate-100 truncate">${esc(srvName)}</span>
+                      ${isCustom ? `<span class="text-[9px] px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-bold">Yangi</span>` : ''}
+                      <span class="text-[10px] text-slate-400">(${sData.count})</span>
+                    </div>
+                    <span class="text-xs font-bold text-rose-300 shrink-0">${fmtMoney(sData.total)}</span>
+                  </div>
+                  ${limHtml}
+                  ${locList.length ? `
+                    <div class="mt-1.5 space-y-1">
+                      ${locList.slice(0, 3).map(([loc, ld]) => `
+                        <div class="flex items-center justify-between text-[11px] text-slate-400">
+                          <span class="truncate">📍 ${esc(loc)} (${ld.count})</span>
+                          <span class="shrink-0">${fmtShort(ld.total)}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : '';
+
+        return `
+          <div class="rounded-2xl bg-card2/50 border border-borderc/80 p-3">
+            <div onclick="toggleTreeNode('${cid}')" class="flex items-center justify-between gap-2 cursor-pointer">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0" style="background:${cat.color}22">${cat.icon}</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">${cat.name}</div>
+                  <div class="text-[10px] text-slate-400">${Object.keys(data.services).length} ta xizmat · ${pct}%</div>
+                </div>
+              </div>
+              <div class="text-right shrink-0 flex items-center gap-2">
+                <div>
+                  <div class="text-xs font-extrabold text-white">${fmtMoney(data.total)}</div>
+                  <div class="w-16 h-1 bg-bg rounded-full overflow-hidden mt-1 ml-auto">
+                    <div class="h-full rounded-full" style="width:${pct}%; background:${cat.color}"></div>
+                  </div>
+                </div>
+                <span class="text-xs text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}">▾</span>
+              </div>
+            </div>
+            ${servicesHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleTreeNode(cid) {
+      expandedTreeNodes[cid] = !expandedTreeNodes[cid];
+      renderExpenseTree();
+    }
+
+    function openServiceSheet(serviceName) {
+      const txs = state.transactions
+        .filter(t => (t.service || 'Umumiy').toLowerCase() === serviceName.toLowerCase())
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const total = txs.reduce((s, t) => s + t.amount, 0);
+      const avg = txs.length ? Math.round(total / txs.length) : 0;
+
+      document.getElementById('sheet-service-title').textContent = `🏪 ${serviceName}`;
+      document.getElementById('sheet-service-meta').textContent = `${txs.length} ta yozuv · Jami: ${fmtMoney(total)} · O'rtacha: ${fmtMoney(avg)}`;
+      document.getElementById('sheet-service-list').innerHTML = txs.map(t => {
+        const w = getWallet(t.walletId);
+        return `
+          <div class="rounded-2xl bg-bg border border-borderc p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${esc(t.description || t.service)}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">
+                ${t.location ? `📍 ${esc(t.location)} · ` : ''}${esc(w.name)} · ${fmtDate(t.createdAt)}
+              </div>
+            </div>
+            <div class="text-xs font-bold ${t.type === 'income' ? 'text-emerald-400' : 'text-rose-400'} shrink-0">
+              ${t.type === 'income' ? '+' : '-'}${fmtMoney(t.amount)}
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('modal-service-sheet').classList.remove('hidden');
+    }
+
+    // ==================== QUICK TEMPLATE ====================
+    function applyQuickTemplate(id) {
+      const tpl = state.templates.find(t => t.id === id);
+      if (!tpl) return;
+      pushUndoSnapshot(`"${tpl.label}" (${fmtShort(tpl.amount)}) qo'shildi`);
+      const tx = {
+        id: 'tx_' + Date.now(),
+        type: 'expense',
+        amount: Number(tpl.amount),
+        walletId: tpl.walletId || state.wallets[0].id,
+        categoryId: tpl.categoryId || 'boshqa_chiqim',
+        service: tpl.service || tpl.label,
+        location: '',
+        description: tpl.label,
+        rawText: `Tezkor shablon: ${tpl.label}`,
+        createdAt: new Date().toISOString()
+      };
+      applyTxToState(tx);
+      saveState(true);
+      renderAll();
+    }
+
+    function openTemplateModal() {
+      populateCategorySelect('tpl-cat', 'expense');
+      populateWalletSelect('tpl-wallet');
+      document.getElementById('modal-template').classList.remove('hidden');
+    }
+
+    function submitTemplate() {
+      const label = document.getElementById('tpl-label').value.trim();
+      const amount = Number(document.getElementById('tpl-amount').value);
+      const categoryId = document.getElementById('tpl-cat').value;
+      const service = document.getElementById('tpl-service').value.trim() || label;
+      const walletId = document.getElementById('tpl-wallet').value;
+      if (!label || !amount) return showToast('Nomi va summani kiriting');
+      state.templates.push({ id: 'tpl_' + Date.now(), label, icon: CATEGORIES[categoryId]?.icon || '⚡', amount, categoryId, service, walletId });
+      saveState(true);
+      closeModal('modal-template');
+      document.getElementById('tpl-label').value = '';
+      document.getElementById('tpl-amount').value = '';
+      document.getElementById('tpl-service').value = '';
+      renderHome();
+      showToast('⚡ Tezkor shablon qo\'shildi');
+    }
+
+    // ==================== RENDER ANALYTICS (COMPACT 3-TAB) ====================
+    function getFilteredTransactionsByPeriod() {
+      const now = new Date();
+      return state.transactions.filter(t => {
+        const d = new Date(t.createdAt);
+        if (analyticsPeriod === 'week') {
+          return (now - d) <= 7 * 86400000;
+        }
+        if (analyticsPeriod === 'month') {
+          return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        }
+        if (analyticsPeriod === 'prev_month') {
+          const pm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+          return d.getMonth() === pm.getMonth() && d.getFullYear() === pm.getFullYear();
+        }
+        return true;
+      });
+    }
+
+    function setAnalyticsPeriod(p) {
+      analyticsPeriod = p;
+      selectedChartCategory = null;
+      renderAnalytics();
+    }
+
+    function setAnalyticsSubTab(st) {
+      analyticsSubTab = st;
+      renderAnalytics();
+    }
+
+    function renderAnalytics() {
+      // Update period pills
+      document.querySelectorAll('.period-pill').forEach(btn => {
+        const active = btn.dataset.period === analyticsPeriod;
+        btn.className = `period-pill px-3.5 py-1.5 rounded-full text-xs font-semibold border transition shrink-0 ${
+          active ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-card text-slate-300 border-borderc'
+        }`;
+      });
+
+      // Update sub-tab buttons
+      ['overview', 'services', 'habits'].forEach(st => {
+        const btn = document.getElementById('subtab-btn-' + st);
+        const panel = document.getElementById('analytics-' + st);
+        const active = st === analyticsSubTab;
+        btn.className = `py-2 rounded-xl text-xs font-bold transition ${active ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-400'}`;
+        panel.classList.toggle('hidden', !active);
+      });
+
+      const txs = getFilteredTransactionsByPeriod();
+      const expenses = txs.filter(t => t.type === 'expense');
+
+      if (analyticsSubTab === 'overview') renderAnalyticsOverview(expenses);
+      if (analyticsSubTab === 'services') renderAnalyticsServices(expenses);
+      if (analyticsSubTab === 'habits') renderAnalyticsHabits(expenses);
+    }
+
+    function renderAnalyticsOverview(expenses) {
+      const total = expenses.reduce((s, t) => s + t.amount, 0);
+      const smallExp = expenses.filter(t => t.amount <= 20000).reduce((s, t) => s + t.amount, 0);
+
+      // Quick Insights Ribbon
+      const insights = [];
+      insights.push({ icon: '☕', title: 'Mayda (≤20k)', val: fmtMoney(smallExp), cls: 'border-amber-500/30 bg-amber-500/10 text-amber-200' });
+
+      // Cheapest taxi insight
+      const routes = buildTaxiRouteMap(state.transactions.filter(t => t.type === 'expense'));
+      const firstRoute = Object.entries(routes)[0];
+      if (firstRoute) {
+        const best = firstRoute[1][0];
+        insights.push({ icon: '🏆', title: firstRoute[0], val: `${best.service} (~${fmtShort(best.avg)})`, cls: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' });
+      }
+
+      // Inflation insight
+      const inf = computeInflationAlerts();
+      if (inf.length) {
+        insights.push({ icon: '📈', title: inf[0].service, val: `+${inf[0].pct}% qimmatladi`, cls: 'border-rose-500/30 bg-rose-500/10 text-rose-200' });
+      }
+
+      // Top day insight
+      const dayNames = ['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'];
+      const byDay = [0,0,0,0,0,0,0];
+      expenses.forEach(t => { byDay[new Date(t.createdAt).getDay()] += t.amount; });
+      const maxDayIdx = byDay.indexOf(Math.max(...byDay));
+      if (byDay[maxDayIdx] > 0) {
+        insights.push({ icon: '⏰', title: 'Eng faol kun', val: dayNames[maxDayIdx], cls: 'border-sky-500/30 bg-sky-500/10 text-sky-200' });
+      }
+
+      document.getElementById('insights-ribbon').innerHTML = insights.map(i => `
+        <div class="shrink-0 min-w-[146px] rounded-2xl border p-2.5 ${i.cls}">
+          <div class="text-[10px] opacity-80 truncate">${i.icon} ${esc(i.title)}</div>
+          <div class="text-xs font-bold mt-0.5 truncate">${esc(i.val)}</div>
+        </div>
+      `).join('');
+
+      // Group by category
+      const catMap = {};
+      expenses.forEach(t => {
+        const c = t.categoryId || 'boshqa_chiqim';
+        catMap[c] = (catMap[c] || 0) + t.amount;
+      });
+      const sortedCats = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+
+      // Chart.js Interactive Doughnut
+      const ctx = document.getElementById('expenseChart').getContext('2d');
+      if (expenseChartInstance) expenseChartInstance.destroy();
+
+      if (!sortedCats.length) {
+        document.getElementById('chart-center-label').innerHTML = `<span class="text-xs text-slate-400">Bu davrda chiqim yo'q</span>`;
+        document.getElementById('top3-categories').innerHTML = '';
+        document.getElementById('chart-filter-box').classList.add('hidden');
+      } else {
+        const labels = sortedCats.map(([cid]) => CATEGORIES[cid]?.name || cid);
+        const values = sortedCats.map(([, v]) => v);
+        const colors = sortedCats.map(([cid]) => CATEGORIES[cid]?.color || '#64748b');
+        const offsets = sortedCats.map(([cid]) => (selectedChartCategory === cid ? 14 : 0));
+
+        expenseChartInstance = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{
+              data: values,
+              backgroundColor: colors,
+              borderColor: '#131c31',
+              borderWidth: 3,
+              offset: offsets,
+              hoverOffset: 10
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: { legend: { display: false }, tooltip: { enabled: false } },
+            onClick: (_, elements) => {
+              if (elements.length) {
+                const idx = elements[0].index;
+                const cid = sortedCats[idx][0];
+                selectedChartCategory = (selectedChartCategory === cid) ? null : cid;
+                renderAnalyticsOverview(expenses);
+              }
+            }
+          }
+        });
+
+        // Update center text
+        if (selectedChartCategory && catMap[selectedChartCategory]) {
+          const cat = CATEGORIES[selectedChartCategory] || CATEGORIES.boshqa_chiqim;
+          const v = catMap[selectedChartCategory];
+          const p = Math.round((v / (total || 1)) * 100);
+          document.getElementById('chart-center-label').innerHTML = `
+            <span class="text-lg leading-none">${cat.icon}</span>
+            <span class="text-[11px] text-slate-300 font-semibold mt-0.5 truncate max-w-[110px]">${cat.name}</span>
+            <span class="text-sm font-extrabold text-white">${fmtShort(v)} (${p}%)</span>
+          `;
+          // Show filtered list
+          const filtered = expenses.filter(t => (t.categoryId || 'boshqa_chiqim') === selectedChartCategory);
+          document.getElementById('chart-filter-box').classList.remove('hidden');
+          document.getElementById('chart-filter-title').textContent = `${cat.icon} ${cat.name} (${filtered.length} ta)`;
+          document.getElementById('chart-filter-list').innerHTML = filtered.map(t => `
+            <div class="flex items-center justify-between text-xs bg-bg/70 px-3 py-2 rounded-xl">
+              <div class="min-w-0">
+                <div class="font-semibold text-white truncate">${esc(t.service || t.description)}</div>
+                <div class="text-[10px] text-slate-400">${t.location ? '📍 ' + esc(t.location) + ' · ' : ''}${fmtDate(t.createdAt)}</div>
+              </div>
+              <span class="font-bold text-rose-300 shrink-0">${fmtMoney(t.amount)}</span>
+            </div>
+          `).join('');
+        } else {
+          document.getElementById('chart-center-label').innerHTML = `
+            <span class="text-[11px] text-slate-400">Jami chiqim</span>
+            <span class="text-base font-extrabold text-white mt-0.5">${fmtShort(total)}</span>
+          `;
+          document.getElementById('chart-filter-box').classList.add('hidden');
+        }
+
+        // Top-3 clickable rows
+        document.getElementById('top3-categories').innerHTML = sortedCats.slice(0, 3).map(([cid, val]) => {
+          const cat = CATEGORIES[cid] || CATEGORIES.boshqa_chiqim;
+          const pct = Math.round((val / (total || 1)) * 100);
+          const isSel = selectedChartCategory === cid;
+          return `
+            <div onclick="selectedChartCategory = (selectedChartCategory==='${cid}'?null:'${cid}'); renderAnalytics();" class="flex items-center justify-between p-2 rounded-xl cursor-pointer transition ${isSel ? 'bg-emerald-500/15 border border-emerald-500/40' : 'bg-bg/50'}">
+              <div class="flex items-center gap-2 min-w-0">
+                <span>${cat.icon}</span>
+                <span class="text-xs font-semibold truncate">${cat.name}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-bold">${fmtMoney(val)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-card2 text-slate-300">${pct}%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 2x2 Bento Grid
+      const daysDiv = analyticsPeriod === 'week' ? 7 : Math.max(1, new Date().getDate());
+      const dailyAvg = Math.round(total / daysDiv);
+      const cardSum = expenses.filter(t => getWallet(t.walletId).type !== 'cash').reduce((s, t) => s + t.amount, 0);
+      const cashSum = expenses.filter(t => getWallet(t.walletId).type === 'cash').reduce((s, t) => s + t.amount, 0);
+      const cardPct = total ? Math.round((cardSum / total) * 100) : 0;
+
+      const freqMap = {};
+      expenses.forEach(t => { if (t.service) freqMap[t.service] = (freqMap[t.service] || 0) + 1; });
+      const topFreq = Object.entries(freqMap).sort((a, b) => b[1] - a[1])[0];
+
+      document.getElementById('bento-grid').innerHTML = `
+        <div class="rounded-2xl bg-card border border-borderc p-3.5">
+          <div class="text-[11px] text-slate-400">📅 Kunlik o'rtacha</div>
+          <div class="text-sm font-extrabold text-white mt-1">${fmtMoney(dailyAvg)}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Oyiga ~${fmtShort(dailyAvg * 30)}</div>
+        </div>
+        <div class="rounded-2xl bg-card border border-borderc p-3.5">
+          <div class="text-[11px] text-slate-400">☕ Mayda (≤20k)</div>
+          <div class="text-sm font-extrabold text-amber-300 mt-1">${fmtMoney(smallExp)}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${expenses.filter(t => t.amount <= 20000).length} ta xarid</div>
+        </div>
+        <div class="rounded-2xl bg-card border border-borderc p-3.5">
+          <div class="text-[11px] text-slate-400">💳 Karta vs Naqd</div>
+          <div class="text-xs font-bold text-white mt-1">${cardPct}% / ${100 - cardPct}%</div>
+          <div class="w-full h-1.5 bg-amber-500/40 rounded-full overflow-hidden mt-1.5">
+            <div class="h-full bg-sky-400" style="width:${cardPct}%"></div>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-card border border-borderc p-3.5">
+          <div class="text-[11px] text-slate-400">🏪 Eng ko'p kirilgan</div>
+          <div class="text-sm font-extrabold text-emerald-300 mt-1 truncate">${topFreq ? esc(topFreq[0]) : '—'}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${topFreq ? topFreq[1] + ' marta' : 'Hali yo\'q'}</div>
+        </div>
+      `;
+    }
+
+    function clearChartFilter() {
+      selectedChartCategory = null;
+      renderAnalytics();
+    }
+
+    function buildTaxiRouteMap(expenses) {
+      const routeGroups = {};
+      expenses.filter(t => t.categoryId === 'transport' && t.location && t.service).forEach(t => {
+        const r = t.location.trim();
+        if (!routeGroups[r]) routeGroups[r] = {};
+        if (!routeGroups[r][t.service]) routeGroups[r][t.service] = { sum: 0, count: 0 };
+        routeGroups[r][t.service].sum += t.amount;
+        routeGroups[r][t.service].count++;
+      });
+      const result = {};
+      Object.entries(routeGroups).forEach(([route, srvs]) => {
+        const list = Object.entries(srvs).map(([service, d]) => ({
+          service, count: d.count, avg: Math.round(d.sum / d.count)
+        })).sort((a, b) => a.avg - b.avg);
+        if (list.length >= 1) result[route] = list;
+      });
+      return result;
+    }
+
+    function computeInflationAlerts() {
+      const bySrv = {};
+      state.transactions
+        .filter(t => t.type === 'expense' && t.service)
+        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+        .forEach(t => {
+          if (!bySrv[t.service]) bySrv[t.service] = [];
+          bySrv[t.service].push(t.amount);
+        });
+      const alerts = [];
+      Object.entries(bySrv).forEach(([service, arr]) => {
+        if (arr.length >= 2) {
+          const prev = arr[0];
+          const curr = arr[arr.length - 1];
+          const pct = Math.round(((curr - prev) / prev) * 100);
+          if (pct >= 12) alerts.push({ service, prev, curr, pct });
+        }
+      });
+      return alerts.sort((a, b) => b.pct - a.pct);
+    }
+
+    function renderAnalyticsServices(expenses) {
+      // 1. Taxi Comparison
+      const routes = buildTaxiRouteMap(expenses.length ? expenses : state.transactions.filter(t => t.type === 'expense'));
+      const taxiEl = document.getElementById('taxi-comparison-list');
+      const rEntries = Object.entries(routes);
+      if (!rEntries.length) {
+        taxiEl.innerHTML = `<p class="text-xs text-slate-400">Yo'nalishli taksi xarajatlari kiritilgach, bu yerda narxlar taqqoslanadi (masalan: "Yandex Go Chilonzordan Amir Temurga 25 ming").</p>`;
+      } else {
+        taxiEl.innerHTML = rEntries.map(([route, list]) => `
+          <div class="rounded-2xl bg-bg/70 border border-borderc p-3 space-y-2">
+            <div class="text-xs font-bold text-sky-300">📍 ${esc(route)}</div>
+            ${list.map((item, idx) => `
+              <div class="flex items-center justify-between text-xs">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-semibold text-white">${esc(item.service)}</span>
+                  ${idx === 0 && list.length > 1 ? `<span class="text-[9px] px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-bold">🏆 Eng arzon</span>` : ''}
+                  <span class="text-[10px] text-slate-400">(${item.count} marta)</span>
+                </div>
+                <span class="font-bold ${idx === 0 ? 'text-emerald-400' : 'text-slate-200'}">~${fmtMoney(item.avg)}</span>
+              </div>
+            `).join('')}
+          </div>
+        `).join('');
+      }
+
+      // 2. Market Average Check
+      const mMap = {};
+      expenses.filter(t => t.categoryId === 'oziq_ovqat' || t.categoryId === 'kafe').forEach(t => {
+        const s = t.service || 'Do\'kon';
+        if (!mMap[s]) mMap[s] = { sum: 0, count: 0 };
+        mMap[s].sum += t.amount;
+        mMap[s].count++;
+      });
+      const mList = Object.entries(mMap).sort((a, b) => b[1].sum - a[1].sum);
+      const marketEl = document.getElementById('market-stats-list');
+      marketEl.innerHTML = mList.length ? mList.map(([srv, d]) => `
+        <div onclick="openServiceSheet('${escJs(srv)}')" class="flex items-center justify-between bg-bg/70 border border-borderc rounded-2xl p-3 cursor-pointer">
+          <div>
+            <div class="text-xs font-bold text-white">${esc(srv)}</div>
+            <div class="text-[10px] text-slate-400">${d.count} marta kirilgan · O'rtacha chek: ${fmtMoney(Math.round(d.sum / d.count))}</div>
+          </div>
+          <div class="text-xs font-extrabold text-emerald-300">${fmtMoney(d.sum)}</div>
+        </div>
+      `).join('') : `<p class="text-xs text-slate-400">Bu davrda market/kafe xarajatlari yo'q.</p>`;
+
+      // 3. Personal Inflation
+      const alerts = computeInflationAlerts();
+      const infEl = document.getElementById('inflation-list');
+      infEl.innerHTML = alerts.length ? alerts.map(a => `
+        <div class="flex items-center justify-between bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3">
+          <div>
+            <div class="text-xs font-bold text-white">${esc(a.service)}</div>
+            <div class="text-[10px] text-rose-200/80">${fmtMoney(a.prev)} → ${fmtMoney(a.curr)}</div>
+          </div>
+          <span class="px-2 py-1 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-extrabold">+${a.pct}%</span>
+        </div>
+      `).join('') : `<p class="text-xs text-slate-400">Hozircha keskin narx oshishi (+12% dan yuqori) aniqlanmadi.</p>`;
+    }
+
+    function renderAnalyticsHabits(expenses) {
+      // 1. Service Limits
+      const now = new Date();
+      const monthExp = state.transactions.filter(t => {
+        const d = new Date(t.createdAt);
+        return t.type === 'expense' && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+      const limEl = document.getElementById('service-limits-list');
+      const limEntries = Object.entries(state.serviceLimits || {});
+      limEl.innerHTML = limEntries.length ? limEntries.map(([srv, lim]) => {
+        const spent = monthExp.filter(t => (t.service || '').toLowerCase() === srv.toLowerCase()).reduce((s, t) => s + t.amount, 0);
+        const pct = Math.round((spent / lim) * 100);
+        const barColor = pct >= 100 ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-400' : 'bg-emerald-500');
+        return `
+          <div class="bg-bg/70 border border-borderc rounded-2xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">${esc(srv)}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-semibold ${pct >= 100 ? 'text-rose-400' : (pct >= 80 ? 'text-amber-300' : 'text-emerald-300')}">${fmtShort(spent)} / ${fmtShort(lim)} (${pct}%)</span>
+                <button onclick="deleteServiceLimit('${escJs(srv)}')" class="text-[10px] text-slate-400">✕</button>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-card rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all" style="width:${Math.min(100, pct)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('') : `<p class="text-xs text-slate-400">Aniq bir xizmatga limit qo'ying (masalan: Yandex Go — 200 000 so'm).</p>`;
+
+      // 2. 7x4 Heatmap
+      const days = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
+      const slots = ['00-06', '06-12', '12-18', '18-24'];
+      const grid = Array.from({ length: 7 }, () => [0, 0, 0, 0]);
+      let maxVal = 1;
+      expenses.forEach(t => {
+        const d = new Date(t.createdAt);
+        const dayIdx = (d.getDay() + 6) % 7; // Mon=0
+        const slotIdx = Math.min(3, Math.floor(d.getHours() / 6));
+        grid[dayIdx][slotIdx] += t.amount;
+        if (grid[dayIdx][slotIdx] > maxVal) maxVal = grid[dayIdx][slotIdx];
+      });
+
+      let html = `<div class="grid grid-cols-5 gap-1.5 text-[10px] text-center">
+        <div></div>${slots.map(s => `<div class="text-slate-400 font-semibold">${s}</div>`).join('')}`;
+      days.forEach((day, di) => {
+        html += `<div class="text-slate-400 font-semibold flex items-center justify-center">${day}</div>`;
+        slots.forEach((_, si) => {
+          const val = grid[di][si];
+          const intensity = val / maxVal;
+          let bg = 'bg-bg border border-borderc/60 text-slate-600';
+          if (intensity > 0.7) bg = 'bg-rose-500/80 text-white font-bold';
+          else if (intensity > 0.35) bg = 'bg-amber-500/60 text-white font-semibold';
+          else if (intensity > 0) bg = 'bg-emerald-500/35 text-emerald-200';
+          html += `<div class="h-8 rounded-lg flex items-center justify-center ${bg}" title="${day} ${slots[si]}: ${fmtMoney(val)}">${val > 0 ? fmtShort(val) : '·'}</div>`;
+        });
+      });
+      html += `</div>`;
+      document.getElementById('spending-heatmap').innerHTML = html;
+    }
+
+    function openLimitModal() {
+      const dl = document.getElementById('services-datalist');
+      dl.innerHTML = getAllKnownServices().map(s => `<option value="${esc(s)}">`).join('');
+      document.getElementById('modal-limit').classList.remove('hidden');
+    }
+
+    function submitServiceLimit() {
+      const srv = document.getElementById('lim-service').value.trim();
+      const lim = Number(document.getElementById('lim-amount').value);
+      if (!srv || !lim) return showToast('Xizmat nomi va limitni kiriting');
+      state.serviceLimits[srv] = lim;
+      saveState(true);
+      closeModal('modal-limit');
+      document.getElementById('lim-service').value = '';
+      document.getElementById('lim-amount').value = '';
+      renderAll();
+      showToast(`🎯 ${srv} uchun limit saqlandi`);
+    }
+
+    function deleteServiceLimit(srv) {
+      delete state.serviceLimits[srv];
+      saveState(true);
+      renderAll();
+    }
+
+    // ==================== RENDER HISTORY & DEBTS ====================
+    function setHistorySubTab(st) {
+      historySubTab = st;
+      const isTx = st === 'tx';
+      document.getElementById('hist-btn-tx').className = `py-2 rounded-xl text-xs font-bold transition ${isTx ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'}`;
+      document.getElementById('hist-btn-debts').className = `py-2 rounded-xl text-xs font-bold transition ${!isTx ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'}`;
+      document.getElementById('history-tx-view').classList.toggle('hidden', !isTx);
+      document.getElementById('history-debts-view').classList.toggle('hidden', isTx);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      // Populate wallet filter once
+      const wf = document.getElementById('history-wallet-filter');
+      const prevVal = wf.value || 'all';
+      wf.innerHTML = `<option value="all">Barcha hamyon</option>` + state.wallets.map(w => `<option value="${w.id}">${esc(w.name)}</option>`).join('');
+      wf.value = prevVal;
+
+      const q = (document.getElementById('history-search').value || '').toLowerCase();
+      const filtered = state.transactions
+        .filter(t => {
+          if (wf.value !== 'all' && t.walletId !== wf.value && t.toWalletId !== wf.value) return false;
+          if (q) {
+            const hay = `${t.description || ''} ${t.service || ''} ${t.location || ''} ${t.rawText || ''} ${CATEGORIES[t.categoryId]?.name || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      const txEl = document.getElementById('transactions-list');
+      txEl.innerHTML = filtered.length ? filtered.map(t => {
+        const cat = CATEGORIES[t.categoryId] || { icon: '⇄', name: 'O\'tkazma', color: '#38bdf8' };
+        const w = getWallet(t.walletId);
+        const w2 = t.toWalletId ? getWallet(t.toWalletId) : null;
+        const sign = t.type === 'income' ? '+' : (t.type === 'expense' ? '-' : '⇄ ');
+        const color = t.type === 'income' ? 'text-emerald-400' : (t.type === 'expense' ? 'text-rose-400' : 'text-sky-400');
+        return `
+          <div class="rounded-2xl bg-card border border-borderc p-3 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0" style="background:${cat.color}22">${t.type === 'transfer' ? '⇄' : cat.icon}</div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${esc(t.service || t.description || cat.name)}</div>
+                <div class="text-[11px] text-slate-400 truncate">
+                  ${t.description && t.description !== t.service ? esc(t.description) + ' · ' : ''}
+                  ${t.location ? '📍 ' + esc(t.location) : ''}
+                </div>
+                <div class="text-[10px] text-slate-500 mt-0.5">
+                  ${esc(w.name)}${w2 ? ' → ' + esc(w2.name) : ''} · ${fmtDate(t.createdAt)}
+                </div>
+              </div>
+            </div>
+            <div class="text-right shrink-0 flex flex-col items-end gap-1">
+              <span class="text-xs font-extrabold ${color}">${sign}${fmtMoney(t.amount)}</span>
+              <button onclick="deleteTransaction('${t.id}')" class="text-[10px] text-slate-500 hover:text-rose-400">🗑️ O'chir</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="text-center py-8 text-xs text-slate-400">Yozuvlar topilmadi</div>`;
+
+      // Render Debts
+      const activeLent = state.debts.filter(d => d.status === 'active' && d.direction === 'lent').reduce((s, d) => s + d.amount, 0);
+      const activeBorrowed = state.debts.filter(d => d.status === 'active' && d.direction === 'borrowed').reduce((s, d) => s + d.amount, 0);
+      document.getElementById('debts-lent-total').textContent = fmtMoney(activeLent);
+      document.getElementById('debts-borrowed-total').textContent = fmtMoney(activeBorrowed);
+
+      const dEl = document.getElementById('debts-list');
+      const sortedDebts = [...state.debts].sort((a, b) => (a.status === 'active' ? -1 : 1));
+      dEl.innerHTML = sortedDebts.length ? sortedDebts.map(d => {
+        const w = getWallet(d.walletId);
+        const isPaid = d.status === 'paid';
+        return `
+          <div class="rounded-2xl bg-card border border-borderc p-3.5 flex items-center justify-between gap-2 ${isPaid ? 'opacity-50' : ''}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-white">${esc(d.person)}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full ${d.direction === 'lent' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">
+                  ${d.direction === 'lent' ? 'Menga beradi' : 'Men beraman'}
+                </span>
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${esc(d.note || '')} · ${esc(w.name)}</div>
+            </div>
+            <div class="text-right shrink-0 space-y-1">
+              <div class="text-xs font-extrabold ${d.direction === 'lent' ? 'text-emerald-400' : 'text-rose-400'}">${fmtMoney(d.amount)}</div>
+              ${!isPaid
+                ? `<button onclick="settleDebt('${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-bold">✅ Yopildi</button>`
+                : `<span class="text-[10px] text-slate-400">Yopilgan ✓</span>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="text-center py-8 text-xs text-slate-400">Qarzlar ro'yxati bo'sh</div>`;
+    }
+
+    function applyTxToState(tx) {
+      state.transactions.push(tx);
+      const w = state.wallets.find(x => x.id === tx.walletId);
+      if (tx.type === 'expense' && w) w.balance -= tx.amount;
+      if (tx.type === 'income' && w) w.balance += tx.amount;
+      if (tx.type === 'transfer') {
+        const w2 = state.wallets.find(x => x.id === tx.toWalletId);
+        if (w) w.balance -= tx.amount;
+        if (w2) w2.balance += tx.amount;
+      }
+      if (tx.service) registerServiceIfNew(tx.service);
+    }
+
+    function deleteTransaction(id) {
+      const idx = state.transactions.findIndex(t => t.id === id);
+      if (idx === -1) return;
+      const tx = state.transactions[idx];
+      pushUndoSnapshot(`"${tx.service || tx.description}" o'chirildi`);
+      // Reverse balance effect
+      const w = state.wallets.find(x => x.id === tx.walletId);
+      if (tx.type === 'expense' && w) w.balance += tx.amount;
+      if (tx.type === 'income' && w) w.balance -= tx.amount;
+      if (tx.type === 'transfer') {
+        const w2 = state.wallets.find(x => x.id === tx.toWalletId);
+        if (w) w.balance += tx.amount;
+        if (w2) w2.balance -= tx.amount;
+      }
+      state.transactions.splice(idx, 1);
+      saveState(true);
+      renderAll();
+    }
+
+    // ==================== TRANSFER, SPLIT BILL, DEBTS ====================
+    function populateWalletSelect(selectId) {
+      document.getElementById(selectId).innerHTML = state.wallets.map(w => `<option value="${w.id}">${esc(w.name)} (${fmtShort(w.balance)})</option>`).join('');
+    }
+    function populateCategorySelect(selectId, type = 'expense') {
+      document.getElementById(selectId).innerHTML = Object.entries(CATEGORIES)
+        .filter(([, c]) => c.type === type)
+        .map(([id, c]) => `<option value="${id}">${c.icon} ${c.name}</option>`).join('');
+    }
+
+    function openTransferModal() {
+      populateWalletSelect('tr-from');
+      populateWalletSelect('tr-to');
+      if (state.wallets.length > 1) document.getElementById('tr-to').selectedIndex = state.wallets.length - 1;
+      document.getElementById('modal-transfer').classList.remove('hidden');
+    }
+
+    function submitTransfer() {
+      const from = document.getElementById('tr-from').value;
+      const to = document.getElementById('tr-to').value;
+      const amount = Number(document.getElementById('tr-amount').value);
+      const note = document.getElementById('tr-note').value.trim() || 'Ichki o\'tkazma';
+      if (from === to) return showToast('Ikki xil hamyon tanlang');
+      if (!amount || amount <= 0) return showToast('Summani kiriting');
+      pushUndoSnapshot(`O'tkazma (${fmtShort(amount)}) bajarildi`);
+      applyTxToState({
+        id: 'tx_' + Date.now(), type: 'transfer', amount, walletId: from, toWalletId: to,
+        categoryId: null, service: 'O\'tkazma', location: '', description: note, rawText: note, createdAt: new Date().toISOString()
+      });
+      saveState(true);
+      closeModal('modal-transfer');
+      document.getElementById('tr-amount').value = '';
+      renderAll();
+    }
+
+    function openSplitBillModal() {
+      populateWalletSelect('sp-wallet');
+      updateSplitPreview();
+      document.getElementById('modal-split').classList.remove('hidden');
+    }
+
+    function updateSplitPreview() {
+      const tot = Number(document.getElementById('sp-total').value) || 0;
+      const ppl = Math.max(2, Number(document.getElementById('sp-people').value) || 2);
+      const share = Math.round(tot / ppl);
+      const friendsTotal = tot - share;
+      document.getElementById('sp-preview').textContent = `Sizning xarajatingiz: ${fmtMoney(share)} · Qarzga yoziladi: ${fmtMoney(friendsTotal)} (${ppl - 1} kishi × ${fmtMoney(share)})`;
+    }
+
+    function submitSplitBill() {
+      const tot = Number(document.getElementById('sp-total').value);
+      const ppl = Math.max(2, Number(document.getElementById('sp-people').value) || 2);
+      const srv = document.getElementById('sp-service').value.trim() || 'Kafe (Umumiy)';
+      const wid = document.getElementById('sp-wallet').value;
+      const rawNames = document.getElementById('sp-names').value.split(',').map(s => s.trim()).filter(Boolean);
+      if (!tot || tot <= 0) return showToast('Jami summani kiriting');
+
+      const share = Math.round(tot / ppl);
+      const w = state.wallets.find(x => x.id === wid);
+      pushUndoSnapshot(`Hisob bo'lishildi (${srv})`);
+
+      // User's own share as expense
+      applyTxToState({
+        id: 'tx_' + Date.now(), type: 'expense', amount: share, walletId: wid,
+        categoryId: 'kafe', service: srv, location: '', description: `${srv} (mening ulushim)`,
+        rawText: `Split bill: ${tot} / ${ppl}`, createdAt: new Date().toISOString()
+      });
+
+      // Friends' shares as debts (and deduct from wallet since user paid full bill)
+      for (let i = 0; i < ppl - 1; i++) {
+        const person = rawNames[i] || `Do'st #${i + 1}`;
+        state.debts.push({
+          id: 'd_' + Date.now() + '_' + i, direction: 'lent', person, amount: share,
+          walletId: wid, status: 'active', note: `${srv} ulushi`, createdAt: new Date().toISOString()
+        });
+        if (w) w.balance -= share;
+      }
+      saveState(true);
+      closeModal('modal-split');
+      renderAll();
+      showToast('✂️ Hisob muvaffaqiyatli bo\'lishildi');
+    }
+
+    function openDebtModal() {
+      populateWalletSelect('db-wallet');
+      document.getElementById('modal-debt').classList.remove('hidden');
+    }
+
+    function submitDebt() {
+      const dir = document.getElementById('db-dir').value;
+      const wid = document.getElementById('db-wallet').value;
+      const person = document.getElementById('db-person').value.trim();
+      const amount = Number(document.getElementById('db-amount').value);
+      const note = document.getElementById('db-note').value.trim();
+      if (!person || !amount) return showToast('Ism va summani kiriting');
+      const w = state.wallets.find(x => x.id === wid);
+      if (w) w.balance += (dir === 'borrowed' ? amount : -amount);
+      state.debts.push({ id: 'd_' + Date.now(), direction: dir, person, amount, walletId: wid, status: 'active', note, createdAt: new Date().toISOString() });
+      saveState(true);
+      closeModal('modal-debt');
+      document.getElementById('db-person').value = '';
+      document.getElementById('db-amount').value = '';
+      document.getElementById('db-note').value = '';
+      renderAll();
+      showToast('🤝 Qarz saqlandi');
+    }
+
+    function settleDebt(id) {
+      const d = state.debts.find(x => x.id === id);
+      if (!d || d.status === 'paid') return;
+      pushUndoSnapshot(`${d.person} qarzi yopildi`);
+      d.status = 'paid';
+      const w = state.wallets.find(x => x.id === d.walletId);
+      if (w) w.balance += (d.direction === 'lent' ? d.amount : -d.amount);
+      saveState(true);
+      renderAll();
+    }
+
+    // ==================== 3-MODE AI / VOICE / SCANNER HUB ====================
+    function openAiHub(mode = 'add') {
+      document.getElementById('modal-ai-hub').classList.remove('hidden');
+      setHubMode(mode);
+      setMicEngine(localStorage.getItem(KEY_GEMINI) ? 'ai' : 'browser');
+      document.getElementById('mic-error-box').classList.add('hidden');
+      document.getElementById('ask-answer-box').classList.add('hidden');
+    }
+
+    function closeAiHub() {
+      if (isRecording) cancelRecording();
+      document.getElementById('modal-ai-hub').classList.add('hidden');
+    }
+
+    function setHubMode(mode) {
+      hubMode = mode;
+      ['add', 'ask', 'scan'].forEach(m => {
+        const b = document.getElementById('hub-btn-' + m);
+        b.className = `py-2 rounded-xl text-xs font-bold transition ${m === mode ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-400'}`;
+      });
+      document.getElementById('hub-voice-panel').classList.toggle('hidden', mode === 'scan');
+      document.getElementById('hub-scan-panel').classList.toggle('hidden', mode !== 'scan');
+      document.getElementById('ask-answer-box').classList.add('hidden');
+
+      const chipsEl = document.getElementById('ai-example-chips');
+      const hintEl = document.getElementById('mic-hint-text');
+      const submitBtn = document.getElementById('btn-ai-submit');
+      if (mode === 'add') {
+        hintEl.innerHTML = `Gapirish uchun mikrofonni bosing. Masalan:<br/><span class="text-emerald-300">"Yandex Go bilan Chilonzordan Amir Temurga 25 ming, Uzum kartadan"</span>`;
+        submitBtn.textContent = '✨ Xarajatni tahlil qilish';
+        const ex = [
+          'Korzinkadan 85 mingga bozorlik, Humodan',
+          'Uklonda Chilonzordan Amir Temurga 20 ming naqd',
+          'Bankomatdan 300 ming Humodan naqd yechdim',
+          'Oxirgi xarajatni o\'chir'
+        ];
+        chipsEl.innerHTML = ex.map(t => `<button onclick="document.getElementById('ai-text-input').value=\`${t}\`" class="shrink-0 px-2.5 py-1 rounded-xl bg-bg border border-borderc text-[11px] text-slate-300">${t}</button>`).join('');
+      } else if (mode === 'ask') {
+        hintEl.innerHTML = `Hamyondan istalgan savolni so'rang:<br/><span class="text-sky-300">"Bu oy Korzinkaga qancha ketdi?"</span>`;
+        submitBtn.textContent = '❓ Javob olish';
+        const ex = [
+          'Bu oy taksiga qancha ketdi?',
+          'Korzinkaga jami necha pul sarfladim?',
+          'Sardorda qancha qarzim bor?',
+          'Eng ko\'p pul qayerga ketyapti?'
+        ];
+        chipsEl.innerHTML = ex.map(t => `<button onclick="document.getElementById('ai-text-input').value=\`${t}\`; processAiTextInput();" class="shrink-0 px-2.5 py-1 rounded-xl bg-bg border border-borderc text-[11px] text-sky-300">${t}</button>`).join('');
+      }
+    }
+
+    function setMicEngine(eng) {
+      micEngine = eng;
+      document.getElementById('engine-btn-ai').className = `px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${eng === 'ai' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'}`;
+      document.getElementById('engine-btn-browser').className = `px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${eng === 'browser' ? 'bg-sky-500 text-slate-950' : 'text-slate-400'}`;
+    }
+
+    // ==================== 3-LAYER MICROPHONE SYSTEM ====================
+    async function toggleRecording() {
+      if (isRecording) {
+        stopAndAnalyzeRecording();
+      } else {
+        document.getElementById('mic-error-box').classList.add('hidden');
+        if (micEngine === 'ai') {
+          if (!localStorage.getItem(KEY_GEMINI)) {
+            showMicError("AI Ovoz rejimi uchun Sozlamalarda bepul Gemini API kalitini kiritishingiz kerak. Hozir '⚡ Tezkor matn' yoki klaviatura mikrofonidan foydalanishingiz mumkin.");
+            setMicEngine('browser');
+            return;
+          }
+          await startMediaRecorder();
+        } else {
+          startBrowserSpeech();
+        }
+      }
+    }
+
+    async function startMediaRecorder() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return showMicError("Brauzeringiz mikrofon API'ni qo'llab-quvvatlamadi yoki sayt HTTPS manzilda ochilmagan.");
+      }
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+        let chosenMime = '';
+        for (const m of mimeTypes) {
+          if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m)) {
+            chosenMime = m; break;
+          }
+        }
+        audioChunks = [];
+        cancelRecFlag = false;
+        mediaRecorder = chosenMime ? new MediaRecorder(mediaStream, { mimeType: chosenMime }) : new MediaRecorder(mediaStream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          cleanupMediaStream();
+          if (cancelRecFlag || !audioChunks.length) return;
+          const mime = mediaRecorder.mimeType || chosenMime || 'audio/webm';
+          const blob = new Blob(audioChunks, { type: mime });
+          await analyzeAudioBlobWithGemini(blob, mime);
+        };
+        mediaRecorder.start(250);
+        enterRecordingUI();
+        startWaveform(mediaStream);
+      } catch (err) {
+        cleanupMediaStream();
+        if (err.name === 'NotAllowedError') {
+          showMicError("Mikrofonga ruxsat berilmadi. Brauzer manzil satridagi qulf/sozlama belgisidan mikrofonga ruxsat bering yoki pastdagi muqobil tugmalardan foydalaning.");
+        } else {
+          showMicError(`Mikrofon xatoligi (${err.name || 'Xato'}). Pastdagi 'Ovoz yukla' yoki 'Klaviatura' tugmasini sinab ko'ring.`);
+        }
+      }
+    }
+
+    function startBrowserSpeech(fallbackLang = 'uz-UZ') {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        return showMicError("Bu brauzerda ichki nutq tanish yo'q (iPhone Safari'da '🎙️ AI Ovoz' yoki '⌨️ Klaviatura' mikrofonidan foydalaning).");
+      }
+      try {
+        speechRec = new SR();
+        speechRec.lang = fallbackLang;
+        speechRec.interimResults = true;
+        speechRec.continuous = false;
+        cancelRecFlag = false;
+        let finalTranscript = '';
+
+        speechRec.onstart = () => enterRecordingUI();
+        speechRec.onresult = (e) => {
+          let interim = '';
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const tr = e.results[i][0].transcript;
+            if (e.results[i].isFinal) finalTranscript += tr + ' ';
+            else interim += tr;
+          }
+          document.getElementById('ai-text-input').value = (finalTranscript + interim).trim();
+        };
+        speechRec.onerror = (e) => {
+          exitRecordingUI();
+          if (e.error === 'language-not-supported' && fallbackLang === 'uz-UZ') {
+            return startBrowserSpeech('ru-RU');
+          }
+          if (e.error === 'not-allowed') {
+            showMicError("Mikrofonga ruxsat berilmadi. Brauzer sozlamasidan ruxsat bering yoki '⌨️ Klaviatura' mikrofonidan foydalaning.");
+          } else if (e.error !== 'aborted') {
+            showMicError(`Ovoz tanish xatoligi: ${e.error}. Qayta urining yoki yozib kiriting.`);
+          }
+        };
+        speechRec.onend = () => {
+          exitRecordingUI();
+          if (!cancelRecFlag && document.getElementById('ai-text-input').value.trim()) {
+            processAiTextInput();
+          }
+        };
+        speechRec.start();
+      } catch (err) {
+        exitRecordingUI();
+        showMicError("Nutq tanishni ishga tushirib bo'lmadi. Klaviatura mikrofonidan foydalaning.");
+      }
+    }
+
+    function enterRecordingUI() {
+      isRecording = true;
+      recSeconds = 0;
+      document.getElementById('rec-timer').textContent = '00:00';
+      const btn = document.getElementById('btn-mic-main');
+      btn.classList.add('mic-pulse', 'from-rose-500', 'to-red-600');
+      btn.classList.remove('from-emerald-500', 'to-sky-500');
+      btn.textContent = '⏹️';
+      document.getElementById('recording-live-box').classList.remove('hidden');
+      document.getElementById('recording-live-box').classList.add('flex');
+      document.getElementById('mic-hint-text').classList.add('hidden');
+      clearInterval(recInterval);
+      recInterval = setInterval(() => {
+        recSeconds++;
+        const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+        const s = String(recSeconds % 60).padStart(2, '0');
+        document.getElementById('rec-timer').textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function exitRecordingUI() {
+      isRecording = false;
+      clearInterval(recInterval);
+      cancelAnimationFrame(waveAnimId);
+      const btn = document.getElementById('btn-mic-main');
+      btn.classList.remove('mic-pulse', 'from-rose-500', 'to-red-600');
+      btn.classList.add('from-emerald-500', 'to-sky-500');
+      btn.textContent = '🎤';
+      document.getElementById('recording-live-box').classList.add('hidden');
+      document.getElementById('recording-live-box').classList.remove('flex');
+      document.getElementById('mic-hint-text').classList.remove('hidden');
+    }
+
+    function startWaveform(stream) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        const src = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 32;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const bars = document.querySelectorAll('#wave-bars .wave-bar');
+        const tick = () => {
+          if (!isRecording) return;
+          analyser.getByteFrequencyData(data);
+          bars.forEach((bar, i) => {
+            const v = data[i % data.length] || 20;
+            bar.style.height = Math.max(6, Math.min(30, Math.round((v / 255) * 32))) + 'px';
+          });
+          waveAnimId = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (e) {}
+    }
+
+    function cleanupMediaStream() {
+      try { if (mediaStream) mediaStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      try { if (audioCtx) audioCtx.close(); } catch (e) {}
+      mediaStream = null; audioCtx = null;
+    }
+
+    function stopAndAnalyzeRecording() {
+      cancelRecFlag = false;
+      exitRecordingUI();
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      if (speechRec) try { speechRec.stop(); } catch (e) {}
+    }
+
+    function cancelRecording() {
+      cancelRecFlag = true;
+      exitRecordingUI();
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      if (speechRec) try { speechRec.abort(); } catch (e) {}
+      cleanupMediaStream();
+    }
+
+    function showMicError(msg) {
+      document.getElementById('mic-error-msg').textContent = msg;
+      document.getElementById('mic-error-box').classList.remove('hidden');
+    }
+
+    function retryRecording() {
+      document.getElementById('mic-error-box').classList.add('hidden');
+      toggleRecording();
+    }
+
+    function focusKeyboardMic() {
+      document.getElementById('mic-error-box').classList.add('hidden');
+      const ta = document.getElementById('ai-text-input');
+      ta.focus();
+      showToast('⌨️ Endi telefon klaviaturasidagi mikrofonni bosing');
+    }
+
+    async function handleAudioFileUpload(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      if (!localStorage.getItem(KEY_GEMINI)) {
+        return showToast('Avval Sozlamalarda Gemini API kalitini kiriting');
+      }
+      await analyzeAudioBlobWithGemini(file, file.type || 'audio/mp4');
+      ev.target.value = '';
+    }
+
+    // ==================== GEMINI API CALLS (AUDIO, TEXT, VISION) ====================
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function buildExtractionPrompt() {
+      const walletList = state.wallets.map(w => `${w.id}:${w.name}(${w.type})`).join(', ');
+      return `Sen o'zbek tilidagi shaxsiy moliya tahlilchisisan. Faqat TOZA JSON qaytar (markdown va \`\`\`json yozma).
+Hamyonlar: [${walletList}]
+Kategoriyalar (chiqim): oziq_ovqat, kafe, transport, aloqa, uy_kommunal, kiyim, sogliq, talim, kongilochar, sovga, boshqa_chiqim
+Kategoriyalar (kirim): oylik, qoshimcha, yordam, keshbek, boshqa_kirim
+
+Qoidalar:
+1. Agar "oxirgi xarajatni o'chir" deyilsa: {"command":"delete_last"} qaytar.
+2. Agar "oxirgisini naqd qilib qo'y" yoki boshqa hamyonga o'zgartirish aytilsa: {"command":"change_last_wallet","wallet_id":"..."} qaytar.
+3. Og'zaki sonlar: "45 ming"->45000, "yarim million"->500000, "1.5 mln"->1500000.
+4. "service": market/do'kon/kafe/taksi/xizmat nomi (masalan: Korzinka, Havas, Yandex Go, Uklon, MyTaxi, Evos, Safia). Yangi nom aytilsa o'shani aniq yoz.
+5. "location": manzil yoki taksi yo'nalishi (masalan "Chilonzordan Amir Temurga" -> "Chilonzor → Amir Temur").
+6. Hamyon aytilmasa "wallet_id": null va "needs_wallet_confirmation": true.
+7. "transcript" maydoniga foydalanuvchi aytgan gapning o'zbekcha matnini yoz.
+
+JSON sxemasi:
+{"transcript":"...","items":[{"type":"expense|income|transfer|debt_lent|debt_borrowed","amount":number,"wallet_id":"string|null","to_wallet_id":"string|null","category_id":"string|null","service":"string","location":"string","person":"string|null","description":"qisqa izoh","needs_wallet_confirmation":boolean}],"error":null}`;
+    }
+
+    async function callGeminiAPI(parts) {
+      const apiKey = localStorage.getItem(KEY_GEMINI);
+      const model = localStorage.getItem(KEY_GEMINI_MODEL) || 'gemini-2.5-flash';
+      if (!apiKey) throw new Error('NO_KEY');
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { temperature: 0.1 }
+        })
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
+
+    function extractJSON(text) {
+      const cleaned = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const start = cleaned.indexOf('{');
+      const end = cleaned.lastIndexOf('}');
+      if (start === -1 || end === -1) throw new Error('JSON topilmadi');
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+
+    async function analyzeAudioBlobWithGemini(blob, mimeType) {
+      const btn = document.getElementById('btn-ai-submit');
+      btn.disabled = true;
+      btn.textContent = '⏳ AI ovozni tahlil qilyapti...';
+      try {
+        const b64 = await blobToBase64(blob);
+        const cleanMime = mimeType.split(';')[0] || 'audio/webm';
+
+        if (hubMode === 'ask') {
+          const summary = buildFinanceSummaryForQA();
+          const prompt = `Foydalanuvchi o'zbek tilida ovozli savol berdi. Quyidagi shaxsiy moliya ma'lumotlari asosida qisqa, aniq va o'zbek tilida javob ber:\n${summary}`;
+          const answer = await callGeminiAPI([
+            { text: prompt },
+            { inline_data: { mime_type: cleanMime, data: b64 } }
+          ]);
+          document.getElementById('ask-answer-text').textContent = answer.trim();
+          document.getElementById('ask-answer-box').classList.remove('hidden');
+        } else {
+          const raw = await callGeminiAPI([
+            { text: buildExtractionPrompt() },
+            { inline_data: { mime_type: cleanMime, data: b64 } }
+          ]);
+          const parsed = extractJSON(raw);
+          if (parsed.transcript) document.getElementById('ai-text-input').value = parsed.transcript;
+          handleParsedResult(parsed, parsed.transcript || 'Ovozli xabar');
+        }
+      } catch (err) {
+        showMicError(`AI audio tahlil xatoligi: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = hubMode === 'ask' ? '❓ Javob olish' : '✨ Xarajatni tahlil qilish';
+      }
+    }
+
+    async function handleReceiptImage(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      if (!localStorage.getItem(KEY_GEMINI)) {
+        showToast('Chek skaneri uchun avval Sozlamalarda Gemini API kalitini kiriting');
+        return;
+      }
+      const previewBox = document.getElementById('scan-preview-box');
+      const imgEl = document.getElementById('scan-preview-img');
+      const statusEl = document.getElementById('scan-status-text');
+      previewBox.classList.remove('hidden');
+      statusEl.textContent = '🔍 Chek Gemini Vision orqali o\'qilmoqda...';
+
+      const url = URL.createObjectURL(file);
+      imgEl.src = url;
+
+      try {
+        const b64 = await compressImageToBase64(file, 1024);
+        const prompt = buildExtractionPrompt() + `\nBu rasm do'kon cheki yoki Payme/Click/Uzum to'lov skrinshoti. Jami to'langan summani, do'kon/xizmat nomini, mos kategoriyani va agar ko'rinsa karta nomini ajratib JSON qaytar.`;
+        const raw = await callGeminiAPI([
+          { text: prompt },
+          { inline_data: { mime_type: 'image/jpeg', data: b64 } }
+        ]);
+        const parsed = extractJSON(raw);
+        statusEl.textContent = '✅ Chek muvaffaqiyatli o\'qildi!';
+        handleParsedResult(parsed, '📸 Chek / Skrinshot');
+      } catch (err) {
+        statusEl.textContent = `❌ Xatolik: ${err.message}`;
+      }
+      ev.target.value = '';
+    }
+
+    function compressImageToBase64(file, maxDim) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(c.toDataURL('image/jpeg', 0.82).split(',')[1]);
+        };
+        img.onerror = reject;
+        img.src = URL.createObjectURL(file);
+      });
+    }
+
+    // ==================== PROCESS TEXT (AI + OFFLINE UZBEK PARSER) ====================
+    async function processAiTextInput() {
+      const text = document.getElementById('ai-text-input').value.trim();
+      if (!text) return showToast('Avval matn kiriting yoki gapiring');
+
+      const btn = document.getElementById('btn-ai-submit');
+      btn.disabled = true;
+      btn.textContent = '⏳ Tahlil qilinmoqda...';
+
+      try {
+        if (hubMode === 'ask') {
+          let answer = '';
+          if (localStorage.getItem(KEY_GEMINI)) {
+            try {
+              answer = await callGeminiAPI([{ text: `Foydalanuvchi savoli: "${text}".\nMa'lumotlar:\n${buildFinanceSummaryForQA()}\nQisqa, aniq o'zbekcha javob ber.` }]);
+            } catch (e) {
+              answer = offlineAnswerQuestion(text);
+            }
+          } else {
+            answer = offlineAnswerQuestion(text);
+          }
+          document.getElementById('ask-answer-text').textContent = answer;
+          document.getElementById('ask-answer-box').classList.remove('hidden');
+        } else {
+          let parsed = null;
+          if (localStorage.getItem(KEY_GEMINI)) {
+            try {
+              const raw = await callGeminiAPI([{ text: buildExtractionPrompt() + `\nFoydalanuvchi matni: "${text}"` }]);
+              parsed = extractJSON(raw);
+            } catch (e) {
+              parsed = offlineParseUzbek(text);
+            }
+          } else {
+            parsed = offlineParseUzbek(text);
+          }
+          handleParsedResult(parsed, text);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = hubMode === 'ask' ? '❓ Javob olish' : '✨ Xarajatni tahlil qilish';
+      }
+    }
+
+    function handleParsedResult(parsed, rawText) {
+      if (!parsed) return showToast('Matnni tushunib bo\'lmadi');
+      if (parsed.command === 'delete_last') {
+        if (!state.transactions.length) return showToast('O\'chirish uchun xarajat yo\'q');
+        const last = state.transactions[state.transactions.length - 1];
+        deleteTransaction(last.id);
+        closeAiHub();
+        return;
+      }
+      if (parsed.command === 'change_last_wallet') {
+        if (!state.transactions.length) return showToast('O\'zgartirish uchun yozuv yo\'q');
+        const last = state.transactions[state.transactions.length - 1];
+        const targetW = state.wallets.find(w => w.id === parsed.wallet_id || w.name.toLowerCase().includes((parsed.wallet_id || '').toLowerCase()) || (parsed.wallet_id === 'cash' && w.type === 'cash'));
+        if (!targetW) return showToast('Mos hamyon topilmadi');
+        pushUndoSnapshot(`Oxirgi yozuv ${targetW.name} ga o'tkazildi`);
+        const oldW = state.wallets.find(w => w.id === last.walletId);
+        if (last.type === 'expense') {
+          if (oldW) oldW.balance += last.amount;
+          targetW.balance -= last.amount;
+        } else if (last.type === 'income') {
+          if (oldW) oldW.balance -= last.amount;
+          targetW.balance += last.amount;
+        }
+        last.walletId = targetW.id;
+        saveState(true);
+        renderAll();
+        closeAiHub();
+        return;
+      }
+      if (parsed.error || !parsed.items || !parsed.items.length) {
+        return showToast(parsed.error || 'Summa topilmadi. Masalan: "Korzinka 50 ming Humodan"');
+      }
+      openConfirmModal(parsed.items, rawText);
+    }
+
+    // ==================== OFFLINE UZBEK PARSER & Q&A ENGINE ====================
+    function offlineParseUzbek(text) {
+      const low = text.toLowerCase().trim();
+      if (/oxirgi.*(o'chir|ochir|bekor)/.test(low)) return { command: 'delete_last' };
+      if (/oxirgi.*(naqd|karta|humo|uzcard|uzum|tbc)/.test(low)) {
+        const wid = detectWalletId(low) || 'w_cash';
+        return { command: 'change_last_wallet', wallet_id: wid };
+      }
+
+      const globalWallet = detectWalletId(low);
+      const segments = text.split(/,| va | keyin | hamda /i).map(s => s.trim()).filter(Boolean);
+      const items = [];
+
+      segments.forEach(seg => {
+        const amount = extractUzbekAmount(seg);
+        if (!amount) return;
+        const sl = seg.toLowerCase();
+        let type = 'expense';
+        if (/yech|bankomat|kartaga tashla|o'tkazdim/.test(sl)) type = 'transfer';
+        else if (/qarz ber/.test(sl)) type = 'debt_lent';
+        else if (/qarz ol/.test(sl)) type = 'debt_borrowed';
+        else if (/oylik|maosh|tushdi|keldi|daromad|stipendiya|keshbek|foyda/.test(sl)) type = 'income';
+
+        let walletId = detectWalletId(sl) || globalWallet;
+        let toWalletId = null;
+        if (type === 'transfer') {
+          const cashW = state.wallets.find(w => w.type === 'cash')?.id || 'w_cash';
+          const cardW = walletId && walletId !== cashW ? walletId : (state.wallets.find(w => w.type === 'card')?.id || 'w_humo');
+          if (/kartaga/.test(sl)) { walletId = cashW; toWalletId = cardW; }
+          else { walletId = cardW; toWalletId = cashW; }
+        }
+
+        const { categoryId, service } = detectCategoryAndService(seg, type);
+        const location = extractRouteOrLocation(seg);
+        const personMatch = seg.match(/([A-ZА-ЯЁ][a-zа-яё']+)(?:ga|dan)\s+.*qarz/i);
+
+        items.push({
+          type, amount,
+          wallet_id: walletId,
+          to_wallet_id: toWalletId,
+          category_id: type === 'transfer' ? null : categoryId,
+          service: service || (type === 'transfer' ? 'Bankomat' : ''),
+          location,
+          person: personMatch ? personMatch[1] : null,
+          description: seg.slice(0, 36),
+          needs_wallet_confirmation: !walletId
+        });
+      });
+
+      return { items, error: items.length ? null : 'Summani aniqlab bo\'lmadi' };
+    }
+
+    function extractUzbekAmount(str) {
+      const s = str.toLowerCase().replace(/\s+/g, ' ');
+      if (/yarim\s*(mln|million)/.test(s)) return 500000;
+      const mMln = s.match(/(\d+(?:[.,]\d+)?)\s*(?:yarim\s*)?(mln|million)/);
+      if (mMln) {
+        let v = parseFloat(mMln[1].replace(',', '.'));
+        if (/yarim/.test(mMln[0])) v += 0.5;
+        return Math.round(v * 1000000);
+      }
+      const mMing = s.match(/(\d+(?:[.,]\d+)?)\s*(ming|k\b|тыс)/);
+      if (mMing) return Math.round(parseFloat(mMing[1].replace(',', '.')) * 1000);
+      const mPlain = s.match(/(\d[\d\s]{2,})/);
+      if (mPlain) {
+        const n = Number(mPlain[1].replace(/\s/g, ''));
+        if (n >= 500) return n;
+      }
+      return 0;
+    }
+
+    function detectWalletId(low) {
+      if (/naqd|qo'ldan|cho'ntak/.test(low)) return state.wallets.find(w => w.type === 'cash')?.id || 'w_cash';
+      for (const w of state.wallets) {
+        if (low.includes(w.name.toLowerCase())) return w.id;
+      }
+      if (/karta|plastik|click|payme|terminal|perevod/.test(low)) return state.wallets.find(w => w.type === 'card')?.id || 'w_humo';
+      return null;
+    }
+
+    function detectCategoryAndService(seg, type) {
+      const low = seg.toLowerCase();
+      if (type === 'income') {
+        if (/oylik|maosh|avans/.test(low)) return { categoryId: 'oylik', service: 'Ishxona' };
+        if (/keshbek/.test(low)) return { categoryId: 'keshbek', service: 'Keshbek' };
+        if (/stipendiya|uydan/.test(low)) return { categoryId: 'yordam', service: 'Yordam' };
+        return { categoryId: 'qoshimcha', service: 'Daromad' };
+      }
+      // Match known services first
+      for (const [cid, cat] of Object.entries(CATEGORIES)) {
+        if (cat.type !== 'expense') continue;
+        for (const srv of cat.services) {
+          if (low.includes(srv.toLowerCase().split(' ')[0]) && srv.length > 2) {
+            return { categoryId: cid, service: srv };
+          }
+        }
+      }
+      for (const cs of state.customServices) {
+        if (low.includes(cs.toLowerCase())) return { categoryId: 'boshqa_chiqim', service: cs };
+      }
+      if (/taksi|yandex|uklon|mytaxi|indrive|avtobus|metro|benzin|metan|yo'lkira/.test(low)) return { categoryId: 'transport', service: 'Taksi' };
+      if (/bozor|meva|non|go'sht|sut|do'kon|market|mahsulot/.test(low)) return { categoryId: 'oziq_ovqat', service: 'Do\'kon' };
+      if (/tushlik|ovqat|osh|lavash|burger|kofe|choyxona|kafe|suv|shirinlik/.test(low)) return { categoryId: 'kafe', service: 'Kafe' };
+      if (/paynet|internet|tarif|wi-fi|aloqa|obuna/.test(low)) return { categoryId: 'aloqa', service: 'Aloqa' };
+      if (/ijara|svet|gaz|kommunal|kvartira/.test(low)) return { categoryId: 'uy_kommunal', service: 'Kommunal' };
+      if (/dori|apteka|dorixona|shifokor|tish/.test(low)) return { categoryId: 'sogliq', service: 'Dorixona' };
+      if (/kiyim|krossovka|sartarosh|barber|atir/.test(low)) return { categoryId: 'kiyim', service: 'Kiyim' };
+      if (/kitob|kurs|kontrakt|daftar/.test(low)) return { categoryId: 'talim', service: 'Ta\'lim' };
+      if (/kino|futbol|playstation|bilyard|tennis/.test(low)) return { categoryId: 'kongilochar', service: 'Dam olish' };
+      if (/sovg'a|gul|ehson|to'yona/.test(low)) return { categoryId: 'sovga', service: 'Sovg\'a' };
+      return { categoryId: 'boshqa_chiqim', service: '' };
+    }
+
+    function extractRouteOrLocation(seg) {
+      const m = seg.match(/([A-Za-zА-Яа-яЁё'ʻ’\s]{3,22})dan\s+([A-Za-zА-Яа-яЁё'ʻ’\s]{3,22})(?:ga|gacha)/i);
+      if (m) {
+        const a = m[1].trim().split(' ').slice(-2).join(' ');
+        const b = m[2].trim().split(' ').slice(0, 2).join(' ');
+        return `${a} → ${b}`;
+      }
+      return '';
+    }
+
+    function buildFinanceSummaryForQA() {
+      const wallets = state.wallets.map(w => `${w.name}: ${w.balance} so'm`).join(', ');
+      const recent = state.transactions.slice(-30).map(t => `${t.createdAt.slice(0,10)} | ${t.type} | ${t.amount} | ${t.categoryId} | ${t.service} | ${t.location}`).join('\n');
+      const debts = state.debts.filter(d => d.status === 'active').map(d => `${d.person}: ${d.amount} (${d.direction})`).join(', ');
+      return `Hamyonlar: ${wallets}\nFaol qarzlar: ${debts || 'yo\'q'}\nTranzaksiyalar:\n${recent}`;
+    }
+
+    function offlineAnswerQuestion(q) {
+      const low = q.toLowerCase();
+      if (/qarz/.test(low)) {
+        const active = state.debts.filter(d => d.status === 'active');
+        if (!active.length) return "Hozircha faol qarzlaringiz yo'q.";
+        const match = active.find(d => low.includes(d.person.toLowerCase()));
+        if (match) return `${match.person} bilan faol qarz: ${fmtMoney(match.amount)} (${match.direction === 'lent' ? 'sizga qaytarishi kerak' : 'siz qaytarishingiz kerak'}).`;
+        return active.map(d => `• ${d.person}: ${fmtMoney(d.amount)} (${d.direction === 'lent' ? 'menga' : 'mendan'})`).join('\n');
+      }
+      // Search by service
+      const services = getAllKnownServices();
+      const matchedSrv = services.find(s => low.includes(s.toLowerCase()));
+      if (matchedSrv) {
+        const list = state.transactions.filter(t => t.type === 'expense' && (t.service || '').toLowerCase() === matchedSrv.toLowerCase());
+        const sum = list.reduce((s, t) => s + t.amount, 0);
+        return `"${matchedSrv}" xizmatiga jami ${fmtMoney(sum)} sarflangan (${list.length} marta, o'rtacha ${fmtMoney(list.length ? Math.round(sum / list.length) : 0)}).`;
+      }
+      // Search by category keyword
+      for (const [cid, cat] of Object.entries(CATEGORIES)) {
+        if (low.includes(cat.name.toLowerCase().split(' ')[0]) || (cid === 'transport' && /taksi/.test(low))) {
+          const list = state.transactions.filter(t => t.type === 'expense' && t.categoryId === cid);
+          const sum = list.reduce((s, t) => s + t.amount, 0);
+          return `${cat.icon} ${cat.name} bo'yicha jami ${fmtMoney(sum)} sarflangan (${list.length} ta yozuv).`;
+        }
+      }
+      // General top spending
+      const exp = state.transactions.filter(t => t.type === 'expense');
+      const total = exp.reduce((s, t) => s + t.amount, 0);
+      const byC = {};
+      exp.forEach(t => { byC[t.categoryId] = (byC[t.categoryId] || 0) + t.amount; });
+      const top = Object.entries(byC).sort((a, b) => b[1] - a[1])[0];
+      return `Jami xarajat: ${fmtMoney(total)}. Eng ko'p pul ${top ? CATEGORIES[top[0]]?.name + ' (' + fmtMoney(top[1]) + ')' : '—'} yo'nalishiga ketyapti.`;
+    }
+
+    // ==================== CONFIRMATION MODAL ====================
+    function openConfirmModal(items, rawText) {
+      pendingRawText = rawText;
+      pendingConfirmItems = items.map((it, idx) => ({
+        _idx: idx,
+        type: it.type || 'expense',
+        amount: Number(it.amount) || 0,
+        walletId: it.wallet_id || it.walletId || null,
+        toWalletId: it.to_wallet_id || it.toWalletId || null,
+        categoryId: it.category_id || it.categoryId || 'boshqa_chiqim',
+        service: it.service || '',
+        location: it.location || '',
+        person: it.person || '',
+        description: it.description || '',
+        needsWallet: !!(it.needs_wallet_confirmation || !(it.wallet_id || it.walletId))
+      }));
+
+      document.getElementById('confirm-raw-text').textContent = `"${rawText}"`;
+      renderConfirmItems();
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    function renderConfirmItems() {
+      const box = document.getElementById('confirm-items-container');
+      box.innerHTML = pendingConfirmItems.map((item, i) => {
+        const cat = CATEGORIES[item.categoryId] || CATEGORIES.boshqa_chiqim;
+        const quickServices = (cat.services || []).slice(0, 5);
+        return `
+          <div class="rounded-2xl bg-bg border ${item.needsWallet ? 'border-amber-400/70' : 'border-borderc'} p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <select onchange="pendingConfirmItems[${i}].type=this.value; renderConfirmItems();" class="bg-card border border-borderc rounded-xl px-2.5 py-1.5 text-xs font-bold">
+                <option value="expense" ${item.type==='expense'?'selected':''}>↑ Chiqim</option>
+                <option value="income" ${item.type==='income'?'selected':''}>↓ Kirim</option>
+                <option value="transfer" ${item.type==='transfer'?'selected':''}>⇄ O'tkazma</option>
+                <option value="debt_lent" ${item.type==='debt_lent'?'selected':''}>🤝 Qarz berdim</option>
+                <option value="debt_borrowed" ${item.type==='debt_borrowed'?'selected':''}>🤝 Qarz oldim</option>
+              </select>
+              <input type="number" value="${item.amount}" onchange="pendingConfirmItems[${i}].amount=Number(this.value)" class="w-36 text-right bg-card border border-borderc rounded-xl px-2.5 py-1.5 text-sm font-extrabold text-emerald-300" />
+            </div>
+
+            <!-- Wallet Picker -->
+            <div>
+              <div class="text-[11px] mb-1 ${item.needsWallet ? 'text-amber-300 font-bold' : 'text-slate-400'}">
+                ${item.needsWallet ? '⚠️ Qaysi hamyondan? Tanlang:' : '💳 Hamyon:'}
+              </div>
+              <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                ${state.wallets.map(w => `
+                  <button onclick="pendingConfirmItems[${i}].walletId='${w.id}'; pendingConfirmItems[${i}].needsWallet=false; renderConfirmItems();" class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${item.walletId === w.id ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-card text-slate-300 border-borderc'}">
+                    ${w.type === 'cash' ? '💵' : '💳'} ${esc(w.name)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            ${item.type !== 'transfer' ? `
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] text-slate-400">Kategoriya</label>
+                  <select onchange="pendingConfirmItems[${i}].categoryId=this.value; renderConfirmItems();" class="w-full mt-0.5 bg-card border border-borderc rounded-xl px-2 py-2 text-xs">
+                    ${Object.entries(CATEGORIES).filter(([, c]) => c.type === (item.type === 'income' ? 'income' : 'expense')).map(([cid, c]) => `<option value="${cid}" ${cid===item.categoryId?'selected':''}>${c.icon} ${c.name}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="text-[10px] text-slate-400">🏪 Xizmat / Market / Taksi</label>
+                  <input type="text" value="${esc(item.service)}" oninput="pendingConfirmItems[${i}].service=this.value" placeholder="Korzinka, Yandex Go..." class="w-full mt-0.5 bg-card border border-borderc rounded-xl px-2.5 py-1.5 text-xs" />
+                </div>
+              </div>
+              ${quickServices.length ? `
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                  ${quickServices.map(s => `<button onclick="pendingConfirmItems[${i}].service='${escJs(s)}'; renderConfirmItems();" class="shrink-0 px-2 py-1 rounded-lg bg-card2 text-[10px] text-slate-300">${esc(s)}</button>`).join('')}
+                </div>
+              ` : ''}
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[10px] text-slate-400">📍 Manzil / Yo'nalish</label>
+                  <input type="text" value="${esc(item.location)}" oninput="pendingConfirmItems[${i}].location=this.value" placeholder="Chilonzor → Amir Temur" class="w-full mt-0.5 bg-card border border-borderc rounded-xl px-2.5 py-1.5 text-xs" />
+                </div>
+                <div>
+                  <label class="text-[10px] text-slate-400">📝 Qisqa izoh</label>
+                  <input type="text" value="${esc(item.description)}" oninput="pendingConfirmItems[${i}].description=this.value" class="w-full mt-0.5 bg-card border border-borderc rounded-xl px-2.5 py-1.5 text-xs" />
+                </div>
+              </div>
+            ` : `
+              <div>
+                <label class="text-[10px] text-slate-400">Qaysi hamyonga o'tadi?</label>
+                <select onchange="pendingConfirmItems[${i}].toWalletId=this.value" class="w-full mt-0.5 bg-card border border-borderc rounded-xl px-2.5 py-2 text-xs">
+                  ${state.wallets.map(w => `<option value="${w.id}" ${w.id===item.toWalletId?'selected':''}>${esc(w.name)}</option>`).join('')}
+                </select>
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('modal-confirm').classList.add('hidden');
+    }
+
+    function commitConfirmedItems() {
+      const missingWallet = pendingConfirmItems.some(i => !i.walletId);
+      if (missingWallet) return showToast('⚠️ Avval hamyonni tanlang (Karta yoki Naqd)');
+
+      pushUndoSnapshot(`${pendingConfirmItems.length} ta yozuv qo'shildi`);
+      let newServiceAdded = false;
+
+      pendingConfirmItems.forEach((it, idx) => {
+        if (it.type === 'debt_lent' || it.type === 'debt_borrowed') {
+          const dir = it.type === 'debt_lent' ? 'lent' : 'borrowed';
+          const w = state.wallets.find(x => x.id === it.walletId);
+          if (w) w.balance += (dir === 'borrowed' ? it.amount : -it.amount);
+          state.debts.push({
+            id: 'd_' + Date.now() + '_' + idx, direction: dir,
+            person: it.person || it.service || 'Do\'st', amount: it.amount,
+            walletId: it.walletId, status: 'active', note: it.description, createdAt: new Date().toISOString()
+          });
+        } else {
+          if (it.service && registerServiceIfNew(it.service)) newServiceAdded = true;
+          applyTxToState({
+            id: 'tx_' + Date.now() + '_' + idx,
+            type: it.type,
+            amount: it.amount,
+            walletId: it.walletId,
+            toWalletId: it.toWalletId || null,
+            categoryId: it.type === 'transfer' ? null : it.categoryId,
+            service: it.service || '',
+            location: it.location || '',
+            description: it.description || it.service || '',
+            rawText: pendingRawText,
+            createdAt: new Date().toISOString()
+          });
+        }
+      });
+
+      saveState(true);
+      closeConfirmModal();
+      closeAiHub();
+      document.getElementById('ai-text-input').value = '';
+      renderAll();
+      if (newServiceAdded) showToast('🌳 Yangi xizmat Asosiy Daraxtga qo\'shildi!');
+    }
+
+    // ==================== SETTINGS, GEMINI KEY & FIREBASE ====================
+    function renderSettings() {
+      // Gemini key UI
+      const gKey = localStorage.getItem(KEY_GEMINI) || '';
+      document.getElementById('input-gemini-key').value = gKey;
+      document.getElementById('select-gemini-model').value = localStorage.getItem(KEY_GEMINI_MODEL) || 'gemini-2.5-flash';
+      updateHeaderBadges();
+
+      // Firebase UI
+      const savedFb = localStorage.getItem(KEY_FB_CONFIG);
+      if (savedFb) document.getElementById('input-fb-config').value = savedFb;
+      else if (DEFAULT_FIREBASE_CONFIG.apiKey) document.getElementById('input-fb-config').value = JSON.stringify(DEFAULT_FIREBASE_CONFIG, null, 2);
+      document.getElementById('input-fb-sync-id').value = localStorage.getItem(KEY_FB_SYNC_ID) || 'mening_hamyonim';
+      document.getElementById('chk-fb-autosync').checked = localStorage.getItem(KEY_FB_AUTOSYNC) === '1';
+
+      // Wallets Edit List
+      document.getElementById('settings-wallets-list').innerHTML = state.wallets.map(w => `
+        <div class="flex items-center justify-between gap-2 bg-bg border border-borderc rounded-2xl p-2.5">
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">${w.type === 'cash' ? '💵' : '💳'} ${esc(w.name)}</div>
+            <div class="text-[10px] text-slate-400 truncate">${esc(w.note || '')}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <input type="number" value="${w.balance}" onchange="updateWalletBalance('${w.id}', this.value)" class="w-28 text-right bg-card border border-borderc rounded-xl px-2 py-1 text-xs font-bold text-emerald-300" />
+            ${state.wallets.length > 2 ? `<button onclick="deleteWallet('${w.id}')" class="text-xs text-rose-400 px-1">✕</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      // Services Catalog
+      const services = getAllKnownServices();
+      document.getElementById('settings-services-list').innerHTML = services.map(s => {
+        const isCustom = state.customServices.includes(s);
+        return `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] ${isCustom ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-bg text-slate-300 border border-borderc'}">
+            ${esc(s)}
+            ${isCustom ? `<button onclick="removeCustomService('${escJs(s)}')" class="ml-0.5 text-rose-300">×</button>` : ''}
+          </span>
+        `;
+      }).join('');
+
+      // PIN status
+      const hasPin = !!localStorage.getItem(KEY_PIN);
+      document.getElementById('pin-status-text').textContent = hasPin ? 'Faol (4 xonali kod o\'rnatilgan)' : 'O\'chirilgan';
+      document.getElementById('btn-disable-pin').classList.toggle('hidden', !hasPin);
+    }
+
+    function updateHeaderBadges() {
+      const hasKey = !!localStorage.getItem(KEY_GEMINI);
+      const aiBadge = document.getElementById('ai-status-badge');
+      const gPill = document.getElementById('gemini-key-pill');
+      if (hasKey) {
+        aiBadge.textContent = 'Gemini AI ✓';
+        aiBadge.className = 'text-emerald-400 font-semibold';
+        if (gPill) { gPill.textContent = 'Saqlangan ✓'; gPill.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold'; }
+      } else {
+        aiBadge.textContent = 'Oflayn AI';
+        aiBadge.className = 'text-amber-400';
+        if (gPill) { gPill.textContent = 'Kiritilmagan'; gPill.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-semibold'; }
+      }
+
+      const dot = document.getElementById('cloud-status-dot');
+      const txt = document.getElementById('cloud-status-text');
+      const pill = document.getElementById('fb-status-pill');
+      const syncBtn = document.getElementById('btn-header-sync');
+      const fbActions = document.getElementById('fb-actions-row');
+      if (fbDb) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+        txt.textContent = 'Firebase ✓';
+        if (pill) { pill.textContent = 'Ulangan ✓'; pill.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold'; }
+        syncBtn.classList.remove('hidden');
+        if (fbActions) fbActions.classList.remove('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500 inline-block';
+        txt.textContent = 'Lokal rejim';
+        if (pill) { pill.textContent = 'Ulanmagan'; pill.className = 'text-[10px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 font-semibold'; }
+        syncBtn.classList.add('hidden');
+        if (fbActions) fbActions.classList.add('hidden');
+      }
+    }
+
+    function toggleKeyVisibility() {
+      const inp = document.getElementById('input-gemini-key');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function saveGeminiKey() {
+      const k = document.getElementById('input-gemini-key').value.trim();
+      const m = document.getElementById('select-gemini-model').value;
+      if (k) localStorage.setItem(KEY_GEMINI, k);
+      else localStorage.removeItem(KEY_GEMINI);
+      localStorage.setItem(KEY_GEMINI_MODEL, m);
+      updateHeaderBadges();
+      showToast(k ? '🤖 Gemini API kaliti saqlandi!' : 'API kalit o\'chirildi');
+    }
+
+    async function testGeminiKey() {
+      saveGeminiKey();
+      const msg = document.getElementById('gemini-test-msg');
+      msg.classList.remove('hidden');
+      msg.className = 'text-xs text-sky-300';
+      msg.textContent = '⏳ Gemini API tekshirilmoqda...';
+      try {
+        const res = await callGeminiAPI([{ text: 'Faqat "OK" deb javob ber.' }]);
+        msg.className = 'text-xs text-emerald-400 font-semibold';
+        msg.textContent = `✅ Muvaffaqiyatli ulandi! AI javobi: ${res.trim().slice(0, 20)}`;
+      } catch (err) {
+        msg.className = 'text-xs text-rose-400';
+        msg.textContent = `❌ Ulanmadi: ${err.message}`;
+      }
+    }
+
+    // ==================== FIREBASE CONNECTION & SYNC ====================
+    function parseFlexibleFirebaseConfig(raw) {
+      if (!raw || !raw.trim()) return null;
+      try { return JSON.parse(raw); } catch (e) {}
+      // Extract key: "value" pairs even if user pasted raw JS const firebaseConfig = { ... };
+      const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
+      const cfg = {};
+      keys.forEach(k => {
+        const m = raw.match(new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`));
+        if (m) cfg[k] = m[1];
+      });
+      return (cfg.apiKey && cfg.projectId) ? cfg : null;
+    }
+
+    function initFirebaseFromStored() {
+      let cfg = parseFlexibleFirebaseConfig(localStorage.getItem(KEY_FB_CONFIG));
+      if (!cfg && DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) {
+        cfg = DEFAULT_FIREBASE_CONFIG;
+      }
+      if (!cfg) return false;
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfg);
+        }
+        fbDb = firebase.firestore();
+        updateHeaderBadges();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function saveAndConnectFirebase() {
+      const raw = document.getElementById('input-fb-config').value.trim();
+      const syncId = document.getElementById('input-fb-sync-id').value.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+      const msg = document.getElementById('fb-msg');
+      msg.classList.remove('hidden');
+
+      if (!syncId) {
+        msg.className = 'text-xs text-rose-400';
+        msg.textContent = '❌ Sinxronizatsiya ID kiriting';
+        return;
+      }
+      const cfg = parseFlexibleFirebaseConfig(raw);
+      if (!cfg) {
+        msg.className = 'text-xs text-rose-400';
+        msg.textContent = '❌ Config noto\'g\'ri. Ichida apiKey va projectId bo\'lishi kerak.';
+        return;
+      }
+      localStorage.setItem(KEY_FB_CONFIG, JSON.stringify(cfg, null, 2));
+      localStorage.setItem(KEY_FB_SYNC_ID, syncId);
+      localStorage.setItem(KEY_FB_AUTOSYNC, '1');
+      document.getElementById('chk-fb-autosync').checked = true;
+
+      try {
+        if (firebase.apps.length) {
+          firebase.apps.forEach(a => a.delete().catch(() => {}));
+        }
+        setTimeout(() => {
+          firebase.initializeApp(cfg);
+          fbDb = firebase.firestore();
+          updateHeaderBadges();
+          msg.className = 'text-xs text-emerald-400 font-semibold';
+          msg.textContent = '✅ Firebase ulandi! Endi "Bulutga yuklash" yoki "Bulutdan olish" tugmasini bosing.';
+        }, 250);
+      } catch (e) {
+        msg.className = 'text-xs text-rose-400';
+        msg.textContent = '❌ Xatolik: ' + e.message;
+      }
+    }
+
+    function saveAutoSyncPref() {
+      localStorage.setItem(KEY_FB_AUTOSYNC, document.getElementById('chk-fb-autosync').checked ? '1' : '0');
+    }
+
+    async function pushToFirebase(showFeedback = true) {
+      if (!fbDb) return showToast('Avval Firebase\'ni ulang');
+      const syncId = localStorage.getItem(KEY_FB_SYNC_ID) || 'mening_hamyonim';
+      try {
+        await fbDb.collection('ovozli_hamyon_users').doc(syncId).set({
+          payload: JSON.stringify(state),
+          updatedAt: Date.now()
+        });
+        if (showFeedback) showToast('☁️ Ma\'lumotlar bulutga saqlandi!');
+      } catch (err) {
+        if (showFeedback) showToast('❌ Firebase yozish xatosi: ' + err.message);
+      }
+    }
+
+    async function pullFromFirebase(showFeedback = true) {
+      if (!fbDb) return showToast('Avval Firebase\'ni ulang');
+      const syncId = localStorage.getItem(KEY_FB_SYNC_ID) || 'mening_hamyonim';
+      try {
+        const doc = await fbDb.collection('ovozli_hamyon_users').doc(syncId).get();
+        if (!doc.exists) {
+          if (showFeedback) showToast('Bulutda bu ID bo\'yicha ma\'lumot hali yo\'q');
+          return;
+        }
+        const data = doc.data();
+        if (data && data.payload) {
+          state = JSON.parse(data.payload);
+          saveState(false);
+          renderAll();
+          if (showFeedback) showToast('⬇️ Bulutdan muvaffaqiyatli yuklandi!');
+        }
+      } catch (err) {
+        if (showFeedback) showToast('❌ Firebase o\'qish xatosi: ' + err.message);
+      }
+    }
+
+    async function manualCloudSync() {
+      await pushToFirebase(true);
+    }
+
+    // ==================== WALLETS, SERVICES, PIN, EXPORTS ====================
+    function updateWalletBalance(id, val) {
+      const w = state.wallets.find(x => x.id === id);
+      if (w) { w.balance = Number(val) || 0; saveState(true); renderHome(); }
+    }
+
+    function deleteWallet(id) {
+      if (!confirm('Ushbu hamyonni o\'chirasizmi?')) return;
+      state.wallets = state.wallets.filter(w => w.id !== id);
+      saveState(true);
+      renderAll();
+    }
+
+    function openAddWalletModal() {
+      document.getElementById('modal-wallet').classList.remove('hidden');
+    }
+
+    function submitNewWallet() {
+      const name = document.getElementById('wal-name').value.trim();
+      const type = document.getElementById('wal-type').value;
+      const balance = Number(document.getElementById('wal-balance').value) || 0;
+      const note = document.getElementById('wal-note').value.trim();
+      if (!name) return showToast('Hamyon nomini kiriting');
+      state.wallets.push({ id: 'w_' + Date.now(), name, type, balance, note, colorIdx: state.wallets.length % WALLET_GRADIENTS.length });
+      saveState(true);
+      closeModal('modal-wallet');
+      document.getElementById('wal-name').value = '';
+      document.getElementById('wal-balance').value = '';
+      document.getElementById('wal-note').value = '';
+      renderAll();
+      showToast('💳 Yangi hamyon qo\'shildi');
+    }
+
+    function removeCustomService(s) {
+      state.customServices = state.customServices.filter(x => x !== s);
+      saveState(true);
+      renderSettings();
+    }
+
+    // PIN Lock
+    function checkPinOnStart() {
+      if (localStorage.getItem(KEY_PIN)) {
+        document.getElementById('pin-overlay').classList.remove('hidden');
+      }
+    }
+    function pinInput(digit) {
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += digit;
+      updatePinDots();
+      if (pinBuffer.length === 4) {
+        const saved = localStorage.getItem(KEY_PIN);
+        if (pinBuffer === saved) {
+          document.getElementById('pin-overlay').classList.add('hidden');
+          pinBuffer = '';
+          updatePinDots();
+        } else {
+          document.getElementById('pin-subtitle').textContent = '❌ Noto\'g\'ri PIN-kod, qayta urining';
+          setTimeout(() => { pinBuffer = ''; updatePinDots(); }, 350);
+        }
+      }
+    }
+    function pinBackspace() { pinBuffer = pinBuffer.slice(0, -1); updatePinDots(); }
+    function pinClear() { pinBuffer = ''; updatePinDots(); }
+    function updatePinDots() {
+      document.querySelectorAll('#pin-dots > div').forEach((d, i) => {
+        d.className = `w-4 h-4 rounded-full border-2 transition-all ${i < pinBuffer.length ? 'bg-emerald-400 border-emerald-400 scale-110' : 'border-slate-500'}`;
+      });
+    }
+    function setupPinPrompt() {
+      const code = prompt('4 xonali raqamli PIN-kod kiriting (masalan: 1234):');
+      if (!code) return;
+      if (!/^\d{4}$/.test(code.trim())) return showToast('Faqat 4 ta raqam kiriting');
+      localStorage.setItem(KEY_PIN, code.trim());
+      renderSettings();
+      showToast('🔒 PIN-kod o\'rnatildi');
+    }
+    function disablePin() {
+      localStorage.removeItem(KEY_PIN);
+      renderSettings();
+      showToast('🔓 PIN-kod o\'chirildi');
+    }
+
+    // Export CSV / JSON / Monthly Report
+    function exportCSV() {
+      const bom = '\uFEFF';
+      const header = ['Sana', 'Turi', 'Summa (UZS)', 'Hamyon', 'Kategoriya', 'Xizmat', 'Manzil/Yo\'nalish', 'Izoh'];
+      const rows = state.transactions.map(t => [
+        new Date(t.createdAt).toLocaleString('uz-UZ'),
+        t.type,
+        t.amount,
+        getWallet(t.walletId).name,
+        CATEGORIES[t.categoryId]?.name || 'O\'tkazma',
+        t.service || '',
+        t.location || '',
+        (t.description || '').replace(/,/g, ' ')
+      ]);
+      const csv = bom + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadFile(csv, `ovozli_hamyon_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+      showToast('📥 Excel (CSV) yuklab olindi');
+    }
+
+    function exportJSON() {
+      downloadFile(JSON.stringify(state, null, 2), `ovozli_hamyon_backup_${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+      showToast('💾 JSON zaxira saqlandi');
+    }
+
+    function importJSON(ev) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const obj = JSON.parse(reader.result);
+          if (!obj.wallets || !obj.transactions) throw new Error('Noto\'g\'ri fayl');
+          state = obj;
+          saveState(true);
+          renderAll();
+          showToast('📂 Ma\'lumotlar tiklandi!');
+        } catch (e) { showToast('❌ JSON fayl noto\'g\'ri'); }
+      };
+      reader.readAsText(f);
+      ev.target.value = '';
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function openMonthlyReportModal() {
+      const now = new Date();
+      const monthTxs = state.transactions.filter(t => {
+        const d = new Date(t.createdAt);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      });
+      const inc = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const exp = monthTxs.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const totalBal = state.wallets.reduce((s, w) => s + w.balance, 0);
+      const bySrv = {};
+      monthTxs.filter(t => t.type === 'expense').forEach(t => { const s = t.service || 'Boshqa'; bySrv[s] = (bySrv[s] || 0) + t.amount; });
+      const topSrvs = Object.entries(bySrv).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+      document.getElementById('monthly-report-body').innerHTML = `
+        <div class="rounded-2xl bg-bg p-3.5 space-y-1.5 border border-borderc">
+          <div class="flex justify-between"><span class="text-slate-400">Umumiy qoldiq:</span><span class="font-bold text-white">${fmtMoney(totalBal)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Oylik kirim:</span><span class="font-bold text-emerald-400">+${fmtMoney(inc)}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Oylik chiqim:</span><span class="font-bold text-rose-400">-${fmtMoney(exp)}</span></div>
+          <div class="flex justify-between border-t border-borderc pt-1.5"><span class="text-slate-400">Sof farq:</span><span class="font-bold ${inc-exp>=0?'text-emerald-300':'text-rose-300'}">${fmtMoney(inc - exp, true)}</span></div>
+        </div>
+        <div class="rounded-2xl bg-bg p-3.5 border border-borderc space-y-1.5">
+          <div class="text-xs font-bold text-slate-300 mb-1">🏪 Top-5 Xizmatlar</div>
+          ${topSrvs.length ? topSrvs.map(([s, v], i) => `<div class="flex justify-between text-xs"><span>${i+1}. ${esc(s)}</span><span class="font-bold">${fmtMoney(v)}</span></div>`).join('') : '<div class="text-xs text-slate-400">Ma\'lumot yo\'q</div>'}
+        </div>
+      `;
+      document.getElementById('modal-report').classList.remove('hidden');
+    }
+
+    function copyMonthlyReport() {
+      const txt = document.getElementById('monthly-report-body').innerText;
+      navigator.clipboard?.writeText(txt).then(() => showToast('📋 Hisobot nusxalandi')).catch(() => showToast('Nusxalab bo\'lmadi'));
+    }
+
+    function resetToZero() {
+      if (!confirm('Barcha namuna tranzaksiyalarni o\'chirib, balanslarni 0 ga tushirasizmi?')) return;
+      state.wallets.forEach(w => w.balance = 0);
+      state.transactions = [];
+      state.debts = [];
+      state.serviceLimits = {};
+      saveState(true);
+      renderAll();
+      showToast('🧹 Barcha ma\'lumotlar 0 ga tushirildi');
+    }
+
+    function loadDemoData() {
+      if (!confirm('Namuna ma\'lumotlarni qayta yuklaysizmi?')) return;
+      state = createDemoState();
+      saveState(true);
+      renderAll();
+      showToast('✨ Namuna ma\'lumotlar yuklandi');
+    }
+
+    // ==================== RENDER ALL & INIT ====================
+    function renderAll() {
+      document.getElementById('btn-privacy').textContent = state.privacyMode ? '🙈' : '👁️';
+      updateHeaderBadges();
+      renderHome();
+      if (currentTab === 'analytics') renderAnalytics();
+      if (currentTab === 'history') renderHistory();
+      if (currentTab === 'settings') renderSettings();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initPwaManifest();
+      loadState();
+      initFirebaseFromStored();
+      checkPinOnStart();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
